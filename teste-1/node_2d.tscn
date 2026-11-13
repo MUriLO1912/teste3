@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://13bc5wi32b4d"]
+
+[ext_resource type="PackedScene" uid="uid://fs51enwo25l1" path="res://globlin.tscn" id="1_0e48y"]
+[ext_resource type="PackedScene" uid="uid://cuxkpty1jeeir" path="res://player.tscn" id="1_wtcfe"]
+
+[sub_resource type="NavigationPolygon" id="NavigationPolygon_kcsye"]
+vertices = PackedVector2Array(2028.5391, 952.1172, -1356.9922, 988.8594, 110, 88, 1785.2891, -815.89844, -9, 88, -1034.6328, -786.0781, -9, -10, 110, -10)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 2, 1), PackedInt32Array(4, 1, 5, 6), PackedInt32Array(6, 5, 3, 7), PackedInt32Array(3, 2, 7)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(-1043, -796, -1369, 999, 2040, 962, 1794, -826)])
+
+[sub_resource type="BoxMesh" id="BoxMesh_kcsye"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wtcfe"]
+size = Vector2(99, 78)
+
+[node name="Node2D" type="Node2D" unique_id=200986406]
+
+[node name="NavigationRegion2D" type="NavigationRegion2D" parent="." unique_id=1220937920]
+navigation_polygon = SubResource("NavigationPolygon_kcsye")
+
+[node name="StaticBody2D" type="StaticBody2D" parent="NavigationRegion2D" unique_id=240014210 groups=["parede"]]
+collision_layer = 3
+collision_mask = 3
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="NavigationRegion2D/StaticBody2D" unique_id=1913743736]
+position = Vector2(49.75, 38.75)
+scale = Vector2(100.5, 78.5)
+mesh = SubResource("BoxMesh_kcsye")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="NavigationRegion2D/StaticBody2D" unique_id=1661490051]
+position = Vector2(50.5, 39)
+shape = SubResource("RectangleShape2D_wtcfe")
+
+[node name="globlin" parent="." unique_id=470231717 instance=ExtResource("1_0e48y")]
+position = Vector2(-483, 413)
+
+[node name="player" parent="." unique_id=1573873851 instance=ExtResource("1_wtcfe")]
+position = Vector2(156, 69)
+
+[node name="globlin2" parent="." unique_id=336534974 instance=ExtResource("1_0e48y")]
+position = Vector2(629, 349)

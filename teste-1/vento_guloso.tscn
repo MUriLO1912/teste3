@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://85nwogoa2bfs"]
+
+[ext_resource type="Script" uid="uid://ctn7e5a0eaebr" path="res://vento_guloso.gd" id="1_vd7aa"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_kcsye"]
+size = Vector2(20, 38)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kcsye"]
+
+[node name="vento_guloso" type="Area2D" unique_id=529980326]
+collision_layer = 7
+collision_mask = 7
+script = ExtResource("1_vd7aa")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=198653369]
+shape = SubResource("RectangleShape2D_kcsye")
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=861557787]
+self_modulate = Color(0, 1, 0, 1)
+position = Vector2(0, -5.364418e-07)
+scale = Vector2(1, 36.000004)
+mesh = SubResource("BoxMesh_kcsye")
+
+[node name="Timer" type="Timer" parent="." unique_id=1067900949]
+one_shot = true
+
+[connection signal="body_entered" from="." to="." method="_on_body_entered"]

@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://c343epvt7xvqd"]
+
+[ext_resource type="Script" uid="uid://bmq2q4nd135cp" path="res://fantasma.gd" id="1_gdkjs"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_5qw8t"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_gdkjs"]
+radius = 11.0
+height = 36.0
+
+[node name="CharacterBody2D" type="CharacterBody2D" unique_id=695985217 groups=["fantasma"]]
+script = ExtResource("1_gdkjs")
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=400980055]
+self_modulate = Color(0.84313726, 1, 1, 1)
+position = Vector2(0, 2.861023e-06)
+scale = Vector2(21.999998, 18)
+mesh = SubResource("CapsuleMesh_5qw8t")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1173517328]
+shape = SubResource("CapsuleShape2D_gdkjs")
+
+[node name="NavigationAgent2D" type="NavigationAgent2D" parent="." unique_id=996613159]

@@ -1,0 +1,187 @@
+[gd_scene format=3 uid="uid://cuxkpty1jeeir"]
+
+[ext_resource type="Script" uid="uid://da0tfhj5dc38h" path="res://player.gd" id="1_onrkg"]
+[ext_resource type="Script" uid="uid://dxdxx30a2tnnk" path="res://camera_2d.gd" id="2_onrkg"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_kcsye"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_kcsye"]
+radius = 11.0
+height = 36.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4flbx"]
+bg_color = Color(0.10747974, 0.10747974, 0.10747967, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_onrkg"]
+bg_color = Color(1, 0.105882354, 0.015686275, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_i3pqv"]
+bg_color = Color(0.10747974, 0.10747974, 0.10747967, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hqtel"]
+bg_color = Color(0.18039216, 1, 1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="BoxMesh" id="BoxMesh_onrkg"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_i3pqv"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_kcsye"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_hqtel"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_onrkg"]
+size = Vector2(39, 58)
+
+[sub_resource type="BoxMesh" id="BoxMesh_nh2x5"]
+
+[node name="player" type="CharacterBody2D" unique_id=1573873851 groups=["player"]]
+script = ExtResource("1_onrkg")
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=578758746]
+position = Vector2(0, 2.861023e-06)
+scale = Vector2(21.999998, 18)
+mesh = SubResource("CapsuleMesh_kcsye")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=503413821]
+shape = SubResource("CapsuleShape2D_kcsye")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1377080587 groups=["camera"]]
+script = ExtResource("2_onrkg")
+
+[node name="ProgressBar" type="ProgressBar" parent="." unique_id=1398104901]
+offset_left = -552.0
+offset_top = -309.0
+offset_right = -332.0
+offset_bottom = -288.0
+theme_override_styles/background = SubResource("StyleBoxFlat_4flbx")
+theme_override_styles/fill = SubResource("StyleBoxFlat_onrkg")
+show_percentage = false
+
+[node name="ProgressBar2" type="ProgressBar" parent="." unique_id=417234318]
+offset_left = -552.0
+offset_top = -278.0
+offset_right = -374.0
+offset_bottom = -257.0
+theme_override_styles/background = SubResource("StyleBoxFlat_i3pqv")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hqtel")
+show_percentage = false
+
+[node name="Timer" type="Timer" parent="." unique_id=1367059625]
+one_shot = true
+
+[node name="Timer2" type="Timer" parent="." unique_id=2000667711]
+wait_time = 0.5
+one_shot = true
+
+[node name="Timer3" type="Timer" parent="." unique_id=968581715]
+wait_time = 0.2
+one_shot = true
+
+[node name="Timer4" type="Timer" parent="." unique_id=510660027]
+one_shot = true
+
+[node name="Timer5" type="Timer" parent="." unique_id=1019164998]
+wait_time = 0.5
+one_shot = true
+
+[node name="cajado" type="Node2D" parent="." unique_id=1509140441]
+visible = false
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="cajado" unique_id=1942874340]
+self_modulate = Color(0.24725395, 0.0923013, 3.6098065e-08, 1)
+position = Vector2(27, 1)
+scale = Vector2(44.499996, 7)
+mesh = SubResource("BoxMesh_onrkg")
+
+[node name="MeshInstance2D2" type="MeshInstance2D" parent="cajado" unique_id=558427266]
+self_modulate = Color(0.007843138, 0.6039216, 1, 1)
+position = Vector2(47.125, 0.99999946)
+scale = Vector2(4.249996, 7.9999995)
+mesh = SubResource("BoxMesh_i3pqv")
+
+[node name="Marker2D" type="Marker2D" parent="cajado" unique_id=1473411125]
+position = Vector2(47, 0)
+
+[node name="Label" type="Label" parent="." unique_id=93392692]
+offset_left = -548.0
+offset_top = -246.0
+offset_right = -508.0
+offset_bottom = -223.0
+
+[node name="Marker2D" type="Marker2D" parent="." unique_id=325638420]
+position = Vector2(-600, -363)
+
+[node name="espada" type="Node2D" parent="." unique_id=1613731130]
+visible = false
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="espada" unique_id=1385445995]
+self_modulate = Color(0.2691994, 0.10289691, 0, 1)
+position = Vector2(8.25, 5.9604645e-08)
+scale = Vector2(9.5, 4)
+mesh = SubResource("BoxMesh_kcsye")
+
+[node name="MeshInstance2D3" type="MeshInstance2D" parent="espada" unique_id=396804720]
+self_modulate = Color(0.13682574, 0.13682574, 0.13682568, 1)
+position = Vector2(32.5, 5.9604645e-08)
+scale = Vector2(41.000004, 4)
+mesh = SubResource("BoxMesh_kcsye")
+
+[node name="MeshInstance2D2" type="MeshInstance2D" parent="espada" unique_id=1644035067]
+self_modulate = Color(1, 1, 0.101960786, 1)
+position = Vector2(13.062501, -1.1920929e-07)
+scale = Vector2(1.8750001, 10)
+mesh = SubResource("BoxMesh_hqtel")
+
+[node name="Area2D" type="Area2D" parent="espada" unique_id=366855249]
+visible = false
+collision_layer = 3
+collision_mask = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="espada/Area2D" unique_id=857268805]
+position = Vector2(33, 0)
+shape = SubResource("RectangleShape2D_onrkg")
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="espada/Area2D" unique_id=1942013970]
+position = Vector2(47, -1.9073486e-06)
+scale = Vector2(1.5, 54)
+mesh = SubResource("BoxMesh_nh2x5")
+
+[connection signal="timeout" from="Timer3" to="." method="_on_timer_3_timeout"]
+[connection signal="timeout" from="Timer4" to="." method="_on_timer_4_timeout"]
+[connection signal="timeout" from="Timer5" to="." method="_on_timer_5_timeout"]
