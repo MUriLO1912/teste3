@@ -29,9 +29,9 @@ func _ready() -> void:
 	_escala_base = $MeshInstance2D2.scale
 	_cor_base = $MeshInstance2D2.self_modulate
 	_fase_bob = randf() * TAU
-	$Timer.wait_time = 0.22
+	$Timer.wait_time = 0.16
 	$Timer2.wait_time = 0.16
-	$Timer3.wait_time = 3.2
+	$Timer3.wait_time = 4.0
 	_criar_sombra()
 	_configurar_barra()
 
@@ -54,29 +54,27 @@ func _configurar_barra() -> void:
 	_barra_rastro.size = $ProgressBar.size
 	_barra_rastro.value = 100.0
 	var bg = StyleBoxFlat.new()
-	bg.bg_color = Color(0.1, 0.1, 0.1, 0.92)
-	bg.border_width_left = 1
-	bg.border_width_top = 1
-	bg.border_width_right = 1
-	bg.border_width_bottom = 1
-	bg.border_color = Color(0.0, 0.0, 0.0, 1.0)
-	bg.set_corner_radius_all(5)
+	bg.bg_color = Color(0.12, 0.09, 0.07, 0.94)
+	bg.set_border_width_all(1)
+	bg.border_color = Color(0.54, 0.42, 0.24, 1.0)
+	bg.set_corner_radius_all(3)
 	var fill = StyleBoxFlat.new()
-	fill.bg_color = Color(1.0, 0.85, 0.35, 0.95)
-	fill.set_corner_radius_all(5)
+	fill.bg_color = Color(0.86, 0.68, 0.32, 0.95)
+	fill.set_corner_radius_all(2)
 	_barra_rastro.add_theme_stylebox_override("background", bg)
 	_barra_rastro.add_theme_stylebox_override("fill", fill)
 	add_child(_barra_rastro)
 	move_child(_barra_rastro, $ProgressBar.get_index())
 	var bg_transp = StyleBoxFlat.new()
 	bg_transp.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-	bg_transp.border_width_left = 1
-	bg_transp.border_width_top = 1
-	bg_transp.border_width_right = 1
-	bg_transp.border_width_bottom = 1
-	bg_transp.border_color = Color(0.0, 0.0, 0.0, 1.0)
-	bg_transp.set_corner_radius_all(5)
+	bg_transp.set_border_width_all(1)
+	bg_transp.border_color = Color(0.54, 0.42, 0.24, 1.0)
+	bg_transp.set_corner_radius_all(3)
+	var fill_hp = StyleBoxFlat.new()
+	fill_hp.bg_color = Color(0.68, 0.14, 0.12, 1.0)
+	fill_hp.set_corner_radius_all(2)
 	$ProgressBar.add_theme_stylebox_override("background", bg_transp)
+	$ProgressBar.add_theme_stylebox_override("fill", fill_hp)
 
 func _buscar_alvo() -> Node2D:
 	var players = Global.Limpar(get_tree().get_nodes_in_group("player"))
@@ -91,6 +89,19 @@ func _buscar_alvo() -> Node2D:
 			melhor = p
 	return melhor
 
+func _tem_linha_visao(alvo: Node2D) -> bool:
+	var espaco = get_world_2d().direct_space_state
+	if espaco == null:
+		return true
+	var q = PhysicsRayQueryParameters2D.create(global_position, alvo.global_position, 3, [get_rid(), alvo.get_rid()])
+	var hit: Dictionary = espaco.intersect_ray(q)
+	if hit.is_empty():
+		return true
+	var col = hit.get("collider")
+	if col != null and (col.is_in_group("inimigos") or col.is_in_group("player")):
+		return true
+	return false
+
 func _separacao() -> Vector2:
 	var empurrao: Vector2 = Vector2.ZERO
 	for outro in Global.Limpar(get_tree().get_nodes_in_group("inimigos")):
@@ -98,9 +109,9 @@ func _separacao() -> Vector2:
 			continue
 		var diff: Vector2 = global_position - outro.global_position
 		var dist: float = diff.length()
-		if dist > 0.01 and dist < 34.0:
-			empurrao += (diff / dist) * (34.0 - dist) * 6.0
-	return empurrao
+		if dist > 0.01 and dist < 32.0:
+			empurrao += (diff / dist) * (32.0 - dist) * 3.0
+	return empurrao.limit_length(75.0)
 
 func _physics_process(delta: float) -> void:
 	if _morto:
@@ -122,9 +133,9 @@ func _physics_process(delta: float) -> void:
 		passo += delta
 		$MeshInstance2D2.position.x = sin(passo * 48.0) * 2.5
 		if _motivo_stun == "gelo":
-			$MeshInstance2D2.self_modulate = Color(0.18, 0.78, 0.95, 1.0)
+			$MeshInstance2D2.self_modulate = Color(0.54, 0.7, 0.82, 1.0)
 		else:
-			$MeshInstance2D2.self_modulate = Color(0.95, 0.85, 0.3, 1.0)
+			$MeshInstance2D2.self_modulate = Color(0.86, 0.72, 0.34, 1.0)
 		if passo >= timer:
 			passo = 0.0
 			timer = 0.0
@@ -141,38 +152,42 @@ func _physics_process(delta: float) -> void:
 
 	if _estado == "preparar":
 		_tempo_estado -= delta
-		_movimento = _movimento.move_toward(-_dir_bote * 45.0, 600.0 * delta)
+		if alvo != null and _tempo_estado > 0.1:
+			var d_att: Vector2 = global_position.direction_to(alvo.global_position)
+			if d_att != Vector2.ZERO:
+				_dir_bote = d_att
+		_movimento = _movimento.move_toward(Vector2.ZERO, 1400.0 * delta)
 		var pulso: float = 0.5 + 0.5 * sin(_tempo_estado * 42.0)
-		$MeshInstance2D2.self_modulate = _cor_base.lerp(Color(1.0, 0.28, 0.12, 1.0), 0.55 + pulso * 0.45)
+		$MeshInstance2D2.self_modulate = _cor_base.lerp(Color(0.95, 0.3, 0.12, 1.0), 0.55 + pulso * 0.45)
 		$MeshInstance2D2.scale = _escala_base * Vector2(1.22, 0.8)
 		if _tempo_estado <= 0.0:
 			_estado = "bote"
-			_tempo_estado = 0.18
+			_tempo_estado = 0.2
 			_acertou_bote = false
 			$MeshInstance2D2.scale = _escala_base * Vector2(0.8, 1.28)
-			Global.particulas(global_position + Vector2(0.0, 12.0), Color(0.9, 0.55, 0.3), 7, 35.0, 110.0, 3.5, 0.22, -_dir_bote, 50.0)
+			Global.particulas(global_position + Vector2(0.0, 12.0), Color(0.84, 0.56, 0.3), 7, 35.0, 110.0, 3.5, 0.22, -_dir_bote, 50.0)
 	elif _estado == "bote":
 		_tempo_estado -= delta
-		_movimento = _dir_bote * 490.0
-		$MeshInstance2D2.self_modulate = Color(0.95, 0.38, 0.15, 1.0)
-		if alvo != null and not _acertou_bote and global_position.distance_to(alvo.global_position) < 38.0:
+		_movimento = _dir_bote * 540.0
+		$MeshInstance2D2.self_modulate = Color(0.92, 0.36, 0.14, 1.0)
+		if alvo != null and not _acertou_bote and global_position.distance_to(alvo.global_position) < 46.0:
 			_acertou_bote = true
 			if "parry" in alvo and alvo.parry and "can_dano" in alvo and not alvo.can_dano:
 				alvo.LevarDano(10, "normal", global_position)
 				_estado = "normal"
-				_cd_ataque = 0.75
+				_cd_ataque = 0.7
 			else:
 				alvo.LevarDano(10, "normal", global_position)
 				_estado = "recuperar"
-				_tempo_estado = 0.42
-				_cd_ataque = 0.7
+				_tempo_estado = 0.34
+				_cd_ataque = 0.65
 		elif _tempo_estado <= 0.0:
 			_estado = "recuperar"
-			_tempo_estado = 0.36
-			_cd_ataque = 0.65
+			_tempo_estado = 0.3
+			_cd_ataque = 0.55
 	elif _estado == "recuperar":
 		_tempo_estado -= delta
-		_movimento = _movimento.move_toward(Vector2.ZERO, 1600.0 * delta)
+		_movimento = _movimento.move_toward(Vector2.ZERO, 1800.0 * delta)
 		$MeshInstance2D2.self_modulate = _cor_base
 		$MeshInstance2D2.scale = $MeshInstance2D2.scale.lerp(_escala_base, minf(12.0 * delta, 1.0))
 		if _tempo_estado <= 0.0:
@@ -180,21 +195,32 @@ func _physics_process(delta: float) -> void:
 	else:
 		$MeshInstance2D2.self_modulate = _cor_base
 		if alvo != null and ((can and $Timer.is_stopped()) or can2):
-			$NavigationAgent2D.target_position = alvo.global_position
 			var dist_alvo: float = global_position.distance_to(alvo.global_position)
-			if dist_alvo < 58.0 and _cd_ataque <= 0.0:
+			var visivel: bool = _tem_linha_visao(alvo)
+			if dist_alvo <= 74.0 and visivel and _cd_ataque <= 0.0:
 				_dir_bote = global_position.direction_to(alvo.global_position)
 				if _dir_bote == Vector2.ZERO:
 					_dir_bote = Vector2.RIGHT
 				_estado = "preparar"
-				_tempo_estado = 0.34
-				Global.texto_flutuante(global_position, "!", Color(1.0, 0.35, 0.2), 20, true)
+				_tempo_estado = 0.28
+				Global.texto_flutuante(global_position, "!", Color(0.96, 0.38, 0.18), 20, true)
 				Global.som("alerta", -13.0, 0.92, 1.1)
+			elif dist_alvo <= 50.0 and visivel:
+				_movimento = _movimento.move_toward(Vector2.ZERO, 1600.0 * delta)
 			else:
-				var next_pos: Vector2 = $NavigationAgent2D.get_next_path_position()
-				var dir: Vector2 = global_position.direction_to(next_pos)
+				var dir: Vector2 = Vector2.ZERO
+				if visivel:
+					dir = global_position.direction_to(alvo.global_position)
+				else:
+					$NavigationAgent2D.target_position = alvo.global_position
+					var next_pos: Vector2 = $NavigationAgent2D.get_next_path_position()
+					if global_position.distance_to(next_pos) > 10.0:
+						dir = global_position.direction_to(next_pos)
+					else:
+						dir = global_position.direction_to(alvo.global_position)
 				if dir != Vector2.ZERO:
-					_movimento = _movimento.move_toward(dir * 235.0 + _separacao(), 1450.0 * delta)
+					var sep: Vector2 = _separacao() if dist_alvo > 74.0 else Vector2.ZERO
+					_movimento = _movimento.move_toward(dir * 240.0 + sep, 1500.0 * delta)
 				else:
 					_movimento = _movimento.move_toward(Vector2.ZERO, 1500.0 * delta)
 		else:
@@ -217,9 +243,9 @@ func LevarDano(dano, tipo_dano, p):
 	$Timer2.start()
 	$Timer3.start()
 	can2 = true
-	if _estado == "preparar":
+	if _estado == "preparar" and tipo_dano == "critico":
 		_estado = "normal"
-		_cd_ataque = 0.35
+		_cd_ataque = 0.3
 
 	var dano_final: float = maxf(float(dano), 1.0)
 	var critico: bool = tipo_dano == "critico"
@@ -235,15 +261,15 @@ func LevarDano(dano, tipo_dano, p):
 		dano_final = ceilf(dano_final * 1.4)
 		critico = true
 		if era_gelo:
-			cor_texto = Color(0.55, 0.96, 1.0)
-			Global.particulas(global_position, Color(0.6, 0.96, 1.0), 18, 90.0, 240.0, 4.8, 0.38)
-			Global.onda_choque(global_position, 8.0, 52.0, Color(0.55, 0.95, 1.0), 5.0, 0.25)
-			Global.texto_flutuante(global_position + Vector2(0.0, -20.0), "QUEBRA!", Color(0.6, 0.98, 1.0), 15, true)
+			cor_texto = Color(0.74, 0.86, 0.94)
+			Global.particulas(global_position, Color(0.74, 0.86, 0.94), 18, 90.0, 240.0, 4.5, 0.38)
+			Global.onda_choque(global_position, 8.0, 52.0, Color(0.7, 0.84, 0.92), 4.2, 0.25)
+			Global.texto_flutuante(global_position + Vector2(0.0, -20.0), "QUEBRA!", Color(0.78, 0.88, 0.96), 15, true)
 			Global.som("quebra_gelo", -7.0, 0.94, 1.1)
 		else:
-			cor_texto = Color(1.0, 0.9, 0.3)
-			Global.particulas(global_position, Color(1.0, 0.9, 0.3), 16, 90.0, 230.0, 4.5, 0.35)
-			Global.texto_flutuante(global_position + Vector2(0.0, -20.0), "CONTRA-GOLPE!", Color(1.0, 0.92, 0.32), 14, true)
+			cor_texto = Color(0.92, 0.76, 0.34)
+			Global.particulas(global_position, Color(0.92, 0.76, 0.34), 16, 90.0, 230.0, 4.2, 0.35)
+			Global.texto_flutuante(global_position + Vector2(0.0, -20.0), "CONTRA-GOLPE!", Color(0.94, 0.8, 0.36), 14, true)
 			Global.som("crit", -7.0, 0.95, 1.1)
 	else:
 		Global.som("crit" if critico else "hit", -9.0, 0.92, 1.12)
@@ -260,17 +286,17 @@ func LevarDano(dano, tipo_dano, p):
 func _cor_por_tipo(t: String) -> Color:
 	match t:
 		"fogo":
-			return Color(1.0, 0.52, 0.15)
+			return Color(0.92, 0.46, 0.16)
 		"alma":
-			return Color(0.55, 1.0, 1.0)
+			return Color(0.66, 0.84, 0.76)
 		"pedra":
-			return Color(1.0, 0.68, 0.28)
+			return Color(0.88, 0.58, 0.26)
 		"vento":
-			return Color(0.52, 1.0, 0.72)
+			return Color(0.76, 0.86, 0.76)
 		"critico":
-			return Color(1.0, 0.9, 0.28)
+			return Color(0.94, 0.78, 0.34)
 		_:
-			return Color(1.0, 1.0, 1.0)
+			return Color(0.94, 0.9, 0.82)
 
 func _morrer() -> void:
 	_morto = true
@@ -294,9 +320,9 @@ func stun(time, motivo: String = "gelo"):
 	_motivo_stun = motivo
 	_estado = "normal"
 	if motivo == "gelo":
-		$MeshInstance2D2.self_modulate = Color(0.18, 0.78, 0.95, 1.0)
+		$MeshInstance2D2.self_modulate = Color(0.54, 0.7, 0.82, 1.0)
 	else:
-		$MeshInstance2D2.self_modulate = Color(0.95, 0.85, 0.3, 1.0)
+		$MeshInstance2D2.self_modulate = Color(0.86, 0.72, 0.34, 1.0)
 
 func _on_area_2d_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):

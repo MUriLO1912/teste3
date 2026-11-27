@@ -4,6 +4,9 @@ extends CharacterBody2D
 @onready var meteoro = preload("res://pedra_gulosa.tscn")
 @onready var corte_ar = preload("res://vento_guloso.tscn")
 @onready var fantasma = preload("res://fantasma.tscn")
+const MinimapaScript = preload("res://minimapa.gd")
+const MenuPausaScript = preload("res://menu_pausa.gd")
+const HudJogoScript = preload("res://hud_jogo.gd")
 
 var knockback: Vector2 = Vector2.ZERO
 var dir_dash: Vector2 = Vector2.RIGHT
@@ -29,7 +32,9 @@ var _ataque_buffer: float = 0.0
 var _cast_cd: float = 0.0
 var _parry_tempo: float = 0.0
 var _parry_cd: float = 0.0
-var _anel_parry: Line2D
+var _circulo_parry: Node2D
+var _anel_parry_ext: Line2D
+var _anel_parry_runa: Line2D
 var _combo_espada: int = 0
 var _combo_espada_tempo: float = 0.0
 var _espada_angulo_offset: float = 0.0
@@ -44,6 +49,7 @@ var _pos_barra_energia_base: Vector2 = Vector2(22.0, 50.0)
 var _pos_barra_vida_base: Vector2 = Vector2(22.0, 18.0)
 
 var _hud_layer: CanvasLayer
+var _hud_root: Control
 var _barra_vida: ProgressBar
 var _barra_vida_rastro: ProgressBar
 var _barra_energia: ProgressBar
@@ -56,6 +62,11 @@ var _vinheta_dano: Panel
 var _vinheta_estilo: StyleBoxFlat
 var _flash_tela: ColorRect
 var _pulso_vinheta: float = 0.0
+var _minimapa: Control
+var _menu_pausa: CanvasLayer
+var _hud_jogo: Control
+var _guia_cabeca: Node2D
+var _tempo_guia: float = 0.0
 
 func _ready() -> void:
 	if Player.classe == "":
@@ -72,6 +83,8 @@ func _ready() -> void:
 	_criar_sombra()
 	_criar_anel_parry()
 	_configurar_hud()
+	_criar_guia_cabeca()
+	call_deferred("_criar_limites_mapa")
 	_atualizar_visual_classe()
 	_atualizar_cor_cajado()
 	_vida_visual = (100.0 * Player.Vida) / maxf(Player.Vida_max, 1.0)
@@ -127,35 +140,94 @@ func _criar_sombra() -> void:
 	add_child(sombra)
 
 func _criar_anel_parry() -> void:
-	_anel_parry = Line2D.new()
-	_anel_parry.width = 4.0
-	_anel_parry.default_color = Color(0.5, 0.95, 1.0, 0.95)
-	_anel_parry.visible = false
-	_anel_parry.z_index = 25
-	var pts = PackedVector2Array()
+	_circulo_parry = Node2D.new()
+	_circulo_parry.visible = false
+	_circulo_parry.z_index = 25
+	add_child(_circulo_parry)
+
+	_anel_parry_ext = Line2D.new()
+	_anel_parry_ext.width = 2.6
+	_anel_parry_ext.default_color = Color(0.92, 0.76, 0.36, 0.92)
+	var pts_ext = PackedVector2Array()
 	for i in range(29):
 		var a: float = (TAU * float(i)) / 28.0
-		pts.append(Vector2(cos(a), sin(a)) * 28.0)
-	_anel_parry.points = pts
-	add_child(_anel_parry)
+		pts_ext.append(Vector2(cos(a), sin(a)) * 30.0)
+	_anel_parry_ext.points = pts_ext
+	_circulo_parry.add_child(_anel_parry_ext)
+
+	_anel_parry_runa = Line2D.new()
+	_anel_parry_runa.width = 1.8
+	_anel_parry_runa.default_color = Color(0.96, 0.86, 0.56, 0.82)
+	var pts_runa = PackedVector2Array()
+	for i in range(9):
+		var a: float = (TAU * float(i)) / 8.0
+		var r: float = 28.0 if i % 2 == 0 else 18.0
+		pts_runa.append(Vector2(cos(a), sin(a)) * r)
+	_anel_parry_runa.points = pts_runa
+	_circulo_parry.add_child(_anel_parry_runa)
+
+func _criar_guia_cabeca() -> void:
+	_guia_cabeca = Node2D.new()
+	_guia_cabeca.position = Vector2(0.0, -56.0)
+	_guia_cabeca.z_index = 90
+	add_child(_guia_cabeca)
+
+	var texto_classe: String = "M1 Magia  •  Tab Trocar"
+	if Player.classe == "guerreiro":
+		texto_classe = "M1 Espada  •  E / M2 Parry"
+	elif Player.classe == "necromante":
+		texto_classe = "M1 Alma  •  E / M2 Invocar"
+
+	var painel = PanelContainer.new()
+	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var est = StyleBoxFlat.new()
+	est.bg_color = Color(0.14, 0.1, 0.07, 0.86)
+	est.border_color = Color(0.68, 0.54, 0.3, 0.92)
+	est.set_border_width_all(1)
+	est.set_corner_radius_all(4)
+	est.content_margin_left = 10
+	est.content_margin_right = 10
+	est.content_margin_top = 4
+	est.content_margin_bottom = 4
+	painel.add_theme_stylebox_override("panel", est)
+
+	var lbl = Label.new()
+	lbl.text = "WASD Mover  •  %s\nEspaço Dash  •  M Mapa  •  ESC Menu" % texto_classe
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", Color(0.94, 0.87, 0.7))
+	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.03, 0.95))
+	lbl.add_theme_constant_override("outline_size", 3)
+	painel.add_child(lbl)
+	_guia_cabeca.add_child(painel)
+	painel.position = Vector2(-132.0, -24.0)
+	painel.custom_minimum_size = Vector2(264.0, 34.0)
+
+	_guia_cabeca.modulate.a = 0.0
+	var tw = _guia_cabeca.create_tween()
+	tw.tween_property(_guia_cabeca, "modulate:a", 1.0, 0.45)
+	tw.tween_interval(18.5)
+	tw.tween_property(_guia_cabeca, "modulate:a", 0.0, 1.05)
+	tw.tween_callback(func():
+		if is_instance_valid(_guia_cabeca):
+			_guia_cabeca.queue_free()
+	)
 
 func _configurar_hud() -> void:
 	_hud_layer = CanvasLayer.new()
 	_hud_layer.layer = 10
 	add_child(_hud_layer)
-	var root = Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_layer.add_child(root)
+	_hud_root = Control.new()
+	_hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_layer.add_child(_hud_root)
+	var root = _hud_root
 
 	_flash_tela = ColorRect.new()
-	_flash_tela.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_flash_tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_flash_tela.color = Color(1.0, 0.12, 0.12, 0.0)
+	_flash_tela.color = Color(0.62, 0.08, 0.06, 0.0)
 	root.add_child(_flash_tela)
 
 	_vinheta_dano = Panel.new()
-	_vinheta_dano.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_vinheta_dano.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vinheta_estilo = StyleBoxFlat.new()
 	_vinheta_estilo.bg_color = Color(0.0, 0.0, 0.0, 0.0)
@@ -163,111 +235,129 @@ func _configurar_hud() -> void:
 	_vinheta_estilo.border_width_right = 10
 	_vinheta_estilo.border_width_top = 10
 	_vinheta_estilo.border_width_bottom = 10
-	_vinheta_estilo.border_color = Color(0.95, 0.08, 0.08, 0.0)
+	_vinheta_estilo.border_color = Color(0.64, 0.08, 0.06, 0.0)
 	_vinheta_dano.add_theme_stylebox_override("panel", _vinheta_estilo)
 	root.add_child(_vinheta_dano)
 
 	_barra_vida = $ProgressBar
 	_barra_energia = $ProgressBar2
 	_label_info = $Label
+	_barra_vida.visible = false
+	_barra_energia.visible = false
+	_label_info.visible = false
 
-	_barra_vida_rastro = ProgressBar.new()
-	_barra_vida_rastro.show_percentage = false
-	_barra_vida_rastro.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_barra_vida_rastro.position = _pos_barra_vida_base
-	_barra_vida_rastro.size = Vector2(236.0, 22.0)
-	var bg_rastro = StyleBoxFlat.new()
-	bg_rastro.bg_color = Color(0.08, 0.08, 0.1, 0.92)
-	bg_rastro.border_width_left = 2
-	bg_rastro.border_width_top = 2
-	bg_rastro.border_width_right = 2
-	bg_rastro.border_width_bottom = 2
-	bg_rastro.border_color = Color(0.02, 0.02, 0.04, 1.0)
-	bg_rastro.set_corner_radius_all(6)
-	var fill_rastro = StyleBoxFlat.new()
-	fill_rastro.bg_color = Color(1.0, 0.84, 0.35, 0.95)
-	fill_rastro.set_corner_radius_all(5)
-	_barra_vida_rastro.add_theme_stylebox_override("background", bg_rastro)
-	_barra_vida_rastro.add_theme_stylebox_override("fill", fill_rastro)
-	root.add_child(_barra_vida_rastro)
+	_hud_jogo = HudJogoScript.new()
+	_hud_jogo.configurar(self)
+	root.add_child(_hud_jogo)
 
-	_barra_vida.reparent(root, false)
-	_barra_vida.position = _pos_barra_vida_base
-	_barra_vida.size = Vector2(236.0, 22.0)
-	_barra_vida.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg_transp = StyleBoxFlat.new()
-	bg_transp.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-	bg_transp.border_width_left = 2
-	bg_transp.border_width_top = 2
-	bg_transp.border_width_right = 2
-	bg_transp.border_width_bottom = 2
-	bg_transp.border_color = Color(0.02, 0.02, 0.04, 1.0)
-	bg_transp.set_corner_radius_all(6)
-	_barra_vida.add_theme_stylebox_override("background", bg_transp)
+	_minimapa = MinimapaScript.new()
+	_minimapa.configurar(self)
+	root.add_child(_minimapa)
 
-	_label_vida = Label.new()
-	_label_vida.position = Vector2(8.0, 1.0)
-	_label_vida.size = Vector2(220.0, 20.0)
-	_label_vida.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label_vida.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_label_vida.add_theme_font_size_override("font_size", 12)
-	_label_vida.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	_label_vida.add_theme_constant_override("outline_size", 3)
-	_barra_vida.add_child(_label_vida)
+	_menu_pausa = MenuPausaScript.new()
+	add_child(_menu_pausa)
 
-	_barra_energia.reparent(root, false)
-	_barra_energia.position = _pos_barra_energia_base
-	_barra_energia.size = Vector2(196.0, 18.0)
-	_barra_energia.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_atualizar_tamanho_hud()
+	get_viewport().size_changed.connect(_atualizar_tamanho_hud)
 
-	_label_energia = Label.new()
-	_label_energia.position = Vector2(6.0, 0.0)
-	_label_energia.size = Vector2(184.0, 18.0)
-	_label_energia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label_energia.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_label_energia.add_theme_font_size_override("font_size", 11)
-	_label_energia.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	_label_energia.add_theme_constant_override("outline_size", 3)
-	_barra_energia.add_child(_label_energia)
+func _criar_limites_mapa() -> void:
+	var cena = get_tree().current_scene
+	if cena == null or cena.has_node("LimitesMapaAuto"):
+		return
+	var regioes: Array = []
+	_coletar_regioes_nav(cena, regioes)
+	if regioes.is_empty():
+		return
+	var corpo = StaticBody2D.new()
+	corpo.name = "LimitesMapaAuto"
+	corpo.collision_layer = 3
+	corpo.collision_mask = 3
+	corpo.add_to_group("limite_mapa")
+	var adicionou: bool = false
+	for reg in regioes:
+		var np: NavigationPolygon = reg.navigation_polygon
+		if np == null:
+			continue
+		for i in range(np.get_outline_count()):
+			var out: PackedVector2Array = np.get_outline(i)
+			if out.size() < 3:
+				continue
+			var pts = PackedVector2Array()
+			for p in out:
+				pts.append(reg.to_global(p))
+			if not Geometry2D.is_point_in_polygon(global_position, pts):
+				continue
+			var espessura: float = 72.0
+			var recuo_interno: float = 10.0
+			for j in range(pts.size()):
+				var a: Vector2 = pts[j]
+				var b: Vector2 = pts[(j + 1) % pts.size()]
+				var comp: float = a.distance_to(b)
+				if comp < 1.0:
+					continue
+				var meio: Vector2 = (a + b) * 0.5
+				var dir_aresta: Vector2 = (b - a) / comp
+				var normal: Vector2 = Vector2(-dir_aresta.y, dir_aresta.x)
+				if Geometry2D.is_point_in_polygon(meio + normal * 6.0, pts):
+					normal = -normal
+				var col = CollisionShape2D.new()
+				var forma = RectangleShape2D.new()
+				forma.size = Vector2(comp + espessura, espessura)
+				col.shape = forma
+				col.position = meio + normal * (espessura * 0.5 - recuo_interno)
+				col.rotation = dir_aresta.angle()
+				corpo.add_child(col)
+				adicionou = true
+	if adicionou:
+		cena.add_child(corpo)
+	else:
+		corpo.queue_free()
 
-	_barra_dash = ProgressBar.new()
-	_barra_dash.show_percentage = false
-	_barra_dash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_barra_dash.position = Vector2(22.0, 74.0)
-	_barra_dash.size = Vector2(116.0, 7.0)
-	var bg_dash = StyleBoxFlat.new()
-	bg_dash.bg_color = Color(0.09, 0.09, 0.12, 0.85)
-	bg_dash.set_corner_radius_all(3)
-	var fill_dash = StyleBoxFlat.new()
-	fill_dash.bg_color = Color(0.95, 0.95, 1.0, 0.95)
-	fill_dash.set_corner_radius_all(3)
-	_barra_dash.add_theme_stylebox_override("background", bg_dash)
-	_barra_dash.add_theme_stylebox_override("fill", fill_dash)
-	root.add_child(_barra_dash)
+func _coletar_regioes_nav(no: Node, lista: Array) -> void:
+	if no is NavigationRegion2D and no.visible and no.navigation_polygon != null:
+		lista.append(no)
+	for filho in no.get_children():
+		_coletar_regioes_nav(filho, lista)
 
-	_label_info.reparent(root, false)
-	_label_info.position = Vector2(24.0, 88.0)
-	_label_info.size = Vector2(280.0, 30.0)
-	_label_info.add_theme_font_size_override("font_size", 16)
-	_label_info.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.06, 0.95))
-	_label_info.add_theme_constant_override("outline_size", 4)
-
-	_label_combo = Label.new()
-	_label_combo.position = Vector2(24.0, 118.0)
-	_label_combo.size = Vector2(200.0, 32.0)
-	_label_combo.add_theme_font_size_override("font_size", 20)
-	_label_combo.add_theme_color_override("font_color", Color(1.0, 0.88, 0.28))
-	_label_combo.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.95))
-	_label_combo.add_theme_constant_override("outline_size", 5)
-	_label_combo.visible = false
-	root.add_child(_label_combo)
+func _atualizar_tamanho_hud() -> void:
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if vp.x <= 1.0 or vp.y <= 1.0:
+		vp = Vector2(1152.0, 648.0)
+	if is_instance_valid(_hud_root):
+		_hud_root.position = Vector2.ZERO
+		_hud_root.size = vp
+	if is_instance_valid(_flash_tela):
+		_flash_tela.position = Vector2.ZERO
+		_flash_tela.size = vp
+	if is_instance_valid(_vinheta_dano):
+		_vinheta_dano.position = Vector2.ZERO
+		_vinheta_dano.size = vp
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Player.classe == "mago" and event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_trocar_magia(1)
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_trocar_magia(-1)
+	if Player.classe == "mago":
+		if event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_trocar_magia(1)
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_trocar_magia(-1)
+		elif event is InputEventKey and event.pressed and not event.echo:
+			var idx_tecla: int = -1
+			match event.keycode:
+				KEY_1:
+					idx_tecla = 0
+				KEY_2:
+					idx_tecla = 1
+				KEY_3:
+					idx_tecla = 2
+				KEY_4:
+					idx_tecla = 3
+				KEY_5:
+					idx_tecla = 4
+			if idx_tecla >= 0 and idx_tecla < len(Player.Magias) and idx_tecla != Player.index:
+				Player.index = idx_tecla
+				_atualizar_cor_cajado()
+				Global.particulas($cajado/Marker2D.global_position, _cor_magia_atual(), 7, 25.0, 85.0, 3.2, 0.28)
+				Global.som("troca", -11.0, 0.92, 1.08)
 
 func _process(delta: float) -> void:
 	_cast_cd = maxf(_cast_cd - delta, 0.0)
@@ -275,6 +365,9 @@ func _process(delta: float) -> void:
 	_dash_buffer = maxf(_dash_buffer - delta, 0.0)
 	_ataque_buffer = maxf(_ataque_buffer - delta, 0.0)
 	_tempo_sem_gastar += delta
+	if is_instance_valid(_guia_cabeca):
+		_tempo_guia += delta
+		_guia_cabeca.position.y = -56.0 + sin(_tempo_guia * 2.6) * 3.5
 	if _combo_espada_tempo > 0.0:
 		_combo_espada_tempo -= delta
 		if _combo_espada_tempo <= 0.0:
@@ -317,77 +410,53 @@ func _atualizar_visual_classe() -> void:
 		$espada.hide()
 
 	if Player.classe == "mago":
-		_label_info.text = "MAGIA: " + Player.Magias[Player.index].to_upper()
+		_label_info.text = "Feitiço: " + Player.Magias[Player.index].capitalize()
 	elif Player.classe == "necromante":
-		_label_info.text = "ALMAS: %d" % len(Player.Mortes)
+		_label_info.text = "Almas: %d" % len(Player.Mortes)
 	elif Player.classe == "guerreiro":
 		if recuperar and not $Timer6.is_stopped():
-			_label_info.text = "CONTRA-CURA: %.1fs" % $Timer6.time_left
+			_label_info.text = "Bênção: %.1fs" % $Timer6.time_left
 		else:
-			_label_info.text = "PARRY: PRONTO" if _parry_cd <= 0.0 and not parry else "PARRY: ..."
+			_label_info.text = "Defesa Pronta" if _parry_cd <= 0.0 and not parry else "Recuperando..."
 	else:
 		_label_info.text = ""
 
 func _atualizar_hud(delta: float) -> void:
 	var vida_pct: float = (100.0 * Player.Vida) / maxf(Player.Vida_max, 1.0)
-	var ener_pct: float = (100.0 * Player.Energia) / maxf(Player.Energia_max, 1.0)
-	_vida_visual = lerpf(_vida_visual, vida_pct, minf(16.0 * delta, 1.0))
-	if _vida_rastro > _vida_visual:
-		_vida_rastro = move_toward(_vida_rastro, _vida_visual, 34.0 * delta)
-	else:
-		_vida_rastro = _vida_visual
-	_energia_visual = lerpf(_energia_visual, ener_pct, minf(18.0 * delta, 1.0))
-	_barra_vida.value = _vida_visual
-	_barra_vida_rastro.value = _vida_rastro
-	_barra_energia.value = _energia_visual
-	_label_vida.text = "%d / %d" % [int(ceilf(Player.Vida)), int(Player.Vida_max)]
-	_label_energia.text = "%d / %d" % [int(floorf(Player.Energia)), int(Player.Energia_max)]
-
-	if $Timer4.is_stopped():
-		_barra_dash.value = 100.0
-	else:
-		_barra_dash.value = clampf((1.0 - ($Timer4.time_left / maxf($Timer4.wait_time, 0.01))) * 100.0, 0.0, 100.0)
-
-	if Player.combo >= 2:
-		_label_combo.visible = true
-		_label_combo.text = "%dx COMBO!" % Player.combo
-	else:
-		_label_combo.visible = false
-
 	if vida_pct < 35.0:
-		_pulso_vinheta += delta * 6.5
-		var alfa: float = 0.22 + (sin(_pulso_vinheta) * 0.5 + 0.5) * 0.3
-		_vinheta_estilo.border_color = Color(0.95, 0.08, 0.08, alfa)
+		_pulso_vinheta += delta * 5.2
+		var alfa: float = 0.2 + (sin(_pulso_vinheta) * 0.5 + 0.5) * 0.28
+		_vinheta_estilo.border_color = Color(0.64, 0.08, 0.06, alfa)
 	else:
-		_vinheta_estilo.border_color = Color(0.95, 0.08, 0.08, lerpf(_vinheta_estilo.border_color.a, 0.0, minf(8.0 * delta, 1.0)))
+		_vinheta_estilo.border_color = Color(0.64, 0.08, 0.06, lerpf(_vinheta_estilo.border_color.a, 0.0, minf(8.0 * delta, 1.0)))
+
+func _cor_magia_atual() -> Color:
+	if Player.classe == "necromante":
+		return Color(0.54, 0.78, 0.68, 1.0)
+	var magia: String = Player.Magias[Player.index]
+	match magia:
+		"bola de fogo":
+			return Color(0.92, 0.44, 0.14, 1.0)
+		"prisão de gelo":
+			return Color(0.68, 0.82, 0.92, 1.0)
+		"meteoro":
+			return Color(0.84, 0.3, 0.14, 1.0)
+		"corte de ar":
+			return Color(0.74, 0.86, 0.76, 1.0)
+		"cura":
+			return Color(0.62, 0.82, 0.42, 1.0)
+		_:
+			return Color(0.72, 0.62, 0.38, 1.0)
 
 func _trocar_magia(passo: int) -> void:
 	Player.index = posmod(Player.index + passo, len(Player.Magias))
 	_atualizar_cor_cajado()
-	Global.som("troca", -11.0, 0.95, 1.12)
-	var tw = _label_info.create_tween()
-	_label_info.scale = Vector2(1.18, 1.18)
-	tw.tween_property(_label_info, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var cor_m: Color = _cor_magia_atual()
+	Global.particulas($cajado/Marker2D.global_position, cor_m, 7, 25.0, 85.0, 3.2, 0.28)
+	Global.som("troca", -11.0, 0.92, 1.08)
 
 func _atualizar_cor_cajado() -> void:
-	var cristal: MeshInstance2D = $cajado/MeshInstance2D2
-	if Player.classe == "necromante":
-		cristal.self_modulate = Color(0.42, 1.0, 0.95, 1.0)
-		return
-	var magia: String = Player.Magias[Player.index]
-	match magia:
-		"bola de fogo":
-			cristal.self_modulate = Color(1.0, 0.42, 0.08, 1.0)
-		"prisão de gelo":
-			cristal.self_modulate = Color(0.32, 0.88, 1.0, 1.0)
-		"meteoro":
-			cristal.self_modulate = Color(1.0, 0.22, 0.12, 1.0)
-		"corte de ar":
-			cristal.self_modulate = Color(0.35, 1.0, 0.55, 1.0)
-		"cura":
-			cristal.self_modulate = Color(0.45, 1.0, 0.45, 1.0)
-		_:
-			cristal.self_modulate = Color(0.008, 0.604, 1.0, 1.0)
+	$cajado/MeshInstance2D2.self_modulate = _cor_magia_atual()
 
 func _gastar_energia(custo: float) -> bool:
 	if Player.Energia < custo:
@@ -399,13 +468,9 @@ func _gastar_energia(custo: float) -> bool:
 
 func _feedback_sem_energia() -> void:
 	Global.som("erro", -10.0, 0.92, 1.04)
-	Global.texto_flutuante(global_position, "SEM ENERGIA!", Color(0.45, 0.85, 1.0), 14)
-	var tw = _barra_energia.create_tween()
-	_barra_energia.modulate = Color(1.8, 0.45, 0.45, 1.0)
-	tw.tween_property(_barra_energia, "position:x", _pos_barra_energia_base.x + 6.0, 0.04)
-	tw.tween_property(_barra_energia, "position:x", _pos_barra_energia_base.x - 6.0, 0.04)
-	tw.tween_property(_barra_energia, "position:x", _pos_barra_energia_base.x, 0.04)
-	tw.parallel().tween_property(_barra_energia, "modulate", Color.WHITE, 0.16)
+	Global.texto_flutuante(global_position, "SEM MANA", Color(0.64, 0.74, 0.92), 14)
+	if is_instance_valid(_hud_jogo):
+		_hud_jogo.sacudir_mana()
 
 func _tentar_ataque_primario() -> bool:
 	if parry:
@@ -425,7 +490,7 @@ func _tentar_ataque_primario() -> bool:
 			get_tree().current_scene.add_child(clone)
 			clone.global_position = $cajado/Marker2D.global_position
 			clone.Mirar(get_global_mouse_position(), self)
-			_efeito_cast(dir_mouse, Color(1.0, 0.48, 0.1), 10.0)
+			_efeito_cast(dir_mouse, Color(0.92, 0.46, 0.14), 10.0)
 			Global.som("fogo", -9.0, 0.94, 1.12)
 			return true
 		elif magia == "prisão de gelo":
@@ -441,11 +506,11 @@ func _tentar_ataque_primario() -> bool:
 			var count: int = min(len(no_alcance), 3)
 			for i in range(count):
 				no_alcance[i].stun(2.4)
-				Global.onda_choque(no_alcance[i].global_position, 8.0, 42.0, Color(0.45, 0.92, 1.0), 4.0, 0.28)
-				Global.particulas(no_alcance[i].global_position, Color(0.55, 0.95, 1.0), 14, 50.0, 150.0, 4.0, 0.36)
-				Global.texto_flutuante(no_alcance[i].global_position, "CONGELADO!", Color(0.5, 0.95, 1.0), 15)
-			Global.onda_choque(global_position, 18.0, 490.0, Color(0.42, 0.9, 1.0, 0.8), 6.0, 0.42, 36)
-			Global.particulas(global_position, Color(0.65, 0.96, 1.0), 18, 80.0, 220.0, 4.0, 0.35)
+				Global.onda_choque(no_alcance[i].global_position, 8.0, 42.0, Color(0.68, 0.82, 0.92), 3.6, 0.28)
+				Global.particulas(no_alcance[i].global_position, Color(0.76, 0.88, 0.95), 14, 50.0, 150.0, 4.0, 0.36)
+				Global.texto_flutuante(no_alcance[i].global_position, "CONGELADO!", Color(0.76, 0.88, 0.96), 15)
+			Global.onda_choque(global_position, 18.0, 490.0, Color(0.68, 0.82, 0.92, 0.72), 4.5, 0.42, 36)
+			Global.particulas(global_position, Color(0.78, 0.88, 0.95), 18, 80.0, 220.0, 4.0, 0.35)
 			$Camera2D.abalar(1.2, 0.22)
 			Global.som("gelo", -8.0, 0.94, 1.08)
 			Global.squash(_visual, _escala_visual_base * Vector2(1.18, 0.84), _escala_visual_base)
@@ -459,7 +524,7 @@ func _tentar_ataque_primario() -> bool:
 			get_tree().current_scene.add_child(clone)
 			clone.global_position = destino + Vector2(-340.0, -440.0)
 			clone.Mirar(destino, self)
-			_efeito_cast(dir_mouse, Color(1.0, 0.32, 0.12), 12.0)
+			_efeito_cast(dir_mouse, Color(0.88, 0.34, 0.14), 12.0)
 			Global.som("meteoro_caindo", -9.0, 0.92, 1.06)
 			return true
 		elif magia == "corte de ar":
@@ -470,22 +535,22 @@ func _tentar_ataque_primario() -> bool:
 			get_tree().current_scene.add_child(clone)
 			clone.global_position = $cajado/Marker2D.global_position
 			clone.Mirar(get_global_mouse_position(), self)
-			_efeito_cast(dir_mouse, Color(0.45, 1.0, 0.65), 9.0)
+			_efeito_cast(dir_mouse, Color(0.78, 0.88, 0.78), 9.0)
 			Global.som("vento", -9.0, 0.95, 1.15)
 			return true
 		elif magia == "cura":
 			if Player.Vida >= Player.Vida_max:
-				Global.texto_flutuante(global_position, "VIDA CHEIA!", Color(0.5, 1.0, 0.6), 14)
+				Global.texto_flutuante(global_position, "VIDA CHEIA", Color(0.76, 0.86, 0.56), 14)
 				Global.som("erro", -12.0, 1.05, 1.15)
 				return true
 			if not _gastar_energia(50.0):
 				return true
 			_cast_cd = 0.45
 			Player.dar_vida(20.0)
-			Global.onda_choque(global_position, 10.0, 68.0, Color(0.35, 1.0, 0.55), 5.0, 0.38)
-			Global.particulas(global_position, Color(0.45, 1.0, 0.6), 20, 45.0, 140.0, 4.5, 0.55, Vector2.UP, 70.0, Vector2(0.0, -140.0))
-			Global.texto_flutuante(global_position, "+20 HP", Color(0.4, 1.0, 0.52), 20, true)
-			Global.flash_no(_visual, Color(0.65, 1.8, 0.75, 1.0), Color.WHITE, 0.25)
+			Global.onda_choque(global_position, 10.0, 68.0, Color(0.72, 0.84, 0.44), 4.2, 0.38)
+			Global.particulas(global_position, Color(0.88, 0.78, 0.38), 20, 45.0, 140.0, 4.2, 0.55, Vector2.UP, 70.0, Vector2(0.0, -140.0))
+			Global.texto_flutuante(global_position, "+20 VIDA", Color(0.72, 0.88, 0.48), 20, true)
+			Global.flash_no(_visual, Color(1.25, 1.35, 0.9, 1.0), Color.WHITE, 0.25)
 			Global.squash(_visual, _escala_visual_base * Vector2(0.86, 1.18), _escala_visual_base)
 			$Camera2D.pulso_zoom(0.035)
 			Global.som("cura", -8.0, 0.96, 1.06)
@@ -511,7 +576,7 @@ func _tentar_ataque_primario() -> bool:
 		clone.global_position = $cajado/Marker2D.global_position
 		clone.Mirar(get_global_mouse_position(), self)
 		clone.tipo("alma")
-		_efeito_cast(dir_mouse, Color(0.55, 1.0, 1.0), 10.0)
+		_efeito_cast(dir_mouse, Color(0.56, 0.78, 0.7), 10.0)
 		Global.som("alma", -9.0, 0.92, 1.12)
 		return true
 	return false
@@ -532,7 +597,7 @@ func _atacar_espada() -> void:
 		dir_mouse = _ultima_dir
 	var angulo_base: float = dir_mouse.angle()
 	var dano: float = 24.0 if forte else (17.0 if _combo_espada == 2 else 15.0)
-	var cor_arco: Color = Color(1.0, 0.82, 0.28) if forte else Color(0.92, 0.96, 1.0)
+	var cor_arco: Color = Color(0.92, 0.74, 0.32) if forte else Color(0.88, 0.86, 0.8)
 	var alcance: float = 68.0 if forte else 56.0
 
 	$Timer5.wait_time = 0.4 if forte else 0.26
@@ -579,12 +644,12 @@ func _atacar_espada() -> void:
 				i.LevarDano(dano, "critico" if forte else "normal", global_position)
 				Player.dar_energia(4.0 if forte else 3.0)
 				Player.registrar_acerto()
-				Global.particulas(i.global_position, cor_arco, 14 if forte else 9, 90.0, 230.0, 4.5, 0.26, dir_mouse, 55.0)
+				Global.particulas(i.global_position, cor_arco, 14 if forte else 9, 90.0, 230.0, 4.2, 0.26, dir_mouse, 55.0)
 
 func _usar_habilidade_secundaria() -> void:
 	if Player.classe == "necromante":
 		if len(Player.Mortes) <= 0:
-			Global.texto_flutuante(global_position, "SEM ALMAS!", Color(0.55, 0.9, 0.95), 14)
+			Global.texto_flutuante(global_position, "SEM ALMAS", Color(0.62, 0.78, 0.72), 14)
 			Global.som("erro", -11.0, 0.9, 1.02)
 			return
 		if not _gastar_energia(25.0):
@@ -597,9 +662,9 @@ func _usar_habilidade_secundaria() -> void:
 		clone.Criar(Player.Mortes[0]["vida"], Player.Mortes[0]["dano"])
 		clone.global_position = global_position + dir_mouse * 36.0
 		Player.Mortes.pop_at(0)
-		Global.onda_choque(clone.global_position, 8.0, 58.0, Color(0.45, 1.0, 0.95), 5.0, 0.38)
-		Global.particulas(clone.global_position, Color(0.55, 1.0, 1.0), 18, 45.0, 150.0, 4.5, 0.45)
-		Global.texto_flutuante(clone.global_position, "INVOCADO!", Color(0.55, 1.0, 1.0), 16)
+		Global.onda_choque(clone.global_position, 8.0, 58.0, Color(0.56, 0.78, 0.7), 4.0, 0.38)
+		Global.particulas(clone.global_position, Color(0.62, 0.82, 0.74), 18, 45.0, 150.0, 4.2, 0.45)
+		Global.texto_flutuante(clone.global_position, "INVOCADO", Color(0.66, 0.86, 0.78), 16)
 		Global.som("invocar", -8.0, 0.94, 1.08)
 		$Camera2D.abalar(1.1, 0.2)
 	elif Player.classe == "guerreiro":
@@ -613,29 +678,33 @@ func _usar_habilidade_secundaria() -> void:
 		can = true
 		can_dano = false
 		recuperar = false
-		_anel_parry.visible = true
-		_anel_parry.scale = Vector2(0.75, 0.75)
-		var tw = _anel_parry.create_tween()
-		tw.tween_property(_anel_parry, "scale", Vector2(1.08, 1.08), 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_circulo_parry.visible = true
+		_circulo_parry.scale = Vector2(0.75, 0.75)
+		var tw = _circulo_parry.create_tween()
+		tw.tween_property(_circulo_parry, "scale", Vector2(1.06, 1.06), 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		Global.particulas(global_position, Color(0.92, 0.76, 0.36), 8, 30.0, 90.0, 3.0, 0.25)
 		Global.som("parry_ativar", -9.0, 0.96, 1.08)
 		Global.squash(_visual, _escala_visual_base * Vector2(0.86, 1.16), _escala_visual_base, 0.06, 0.14)
 
 func _atualizar_parry(delta: float) -> void:
 	_parry_tempo += delta
 	ticks = int(_parry_tempo * 60.0)
-	_anel_parry.rotation += delta * 5.0
+	_anel_parry_ext.rotation += delta * 2.8
+	_anel_parry_runa.rotation -= delta * 3.8
 	if _parry_tempo <= 0.24:
 		can_dano = false
 		recuperar = false
-		_anel_parry.default_color = Color(0.55, 0.98, 1.0, 0.95)
-		_visual.modulate = Color(1.25, 0.85, 1.4, 1.0)
-		$MeshInstance2D.self_modulate = Color(1.0, 0.443, 1.0, 1.0)
+		_anel_parry_ext.default_color = Color(0.94, 0.78, 0.34, 0.94)
+		_anel_parry_runa.default_color = Color(0.98, 0.88, 0.56, 0.86)
+		_visual.modulate = Color(1.18, 1.08, 0.88, 1.0)
+		$MeshInstance2D.self_modulate = Color(0.84, 0.68, 0.34, 1.0)
 	elif _parry_tempo <= 0.38:
 		can_dano = true
 		recuperar = true
-		_anel_parry.default_color = Color(1.0, 0.9, 0.3, 0.85)
-		_visual.modulate = Color(1.3, 1.25, 0.65, 1.0)
-		$MeshInstance2D.self_modulate = Color(1.0, 1.0, 0.212, 1.0)
+		_anel_parry_ext.default_color = Color(0.76, 0.62, 0.32, 0.76)
+		_anel_parry_runa.default_color = Color(0.84, 0.72, 0.42, 0.64)
+		_visual.modulate = Color(1.12, 1.06, 0.86, 1.0)
+		$MeshInstance2D.self_modulate = Color(0.76, 0.64, 0.34, 1.0)
 	else:
 		_encerrar_parry(0.35)
 
@@ -647,7 +716,7 @@ func _encerrar_parry(cooldown: float) -> void:
 	ticks = 0
 	_parry_tempo = 0.0
 	_parry_cd = cooldown
-	_anel_parry.visible = false
+	_circulo_parry.visible = false
 	_visual.modulate = Color.WHITE
 
 func _physics_process(delta: float) -> void:
@@ -693,7 +762,7 @@ func _physics_process(delta: float) -> void:
 			$Camera2D.empurrar(dir_dash, 10.0)
 			$Camera2D.pulso_zoom(0.03)
 			Global.som("dash", -9.0, 0.94, 1.12)
-			Global.particulas(global_position + Vector2(0.0, 12.0), Color(0.85, 0.95, 1.0), 10, 40.0, 130.0, 4.0, 0.26, -dir_dash, 55.0)
+			Global.particulas(global_position + Vector2(0.0, 12.0), Color(0.82, 0.74, 0.58), 10, 40.0, 130.0, 3.8, 0.26, -dir_dash, 55.0)
 			Global.squash(_visual, _escala_visual_base * Vector2(1.28, 0.76), _escala_visual_base, 0.06, 0.16)
 		else:
 			_dash_buffer = 0.0
@@ -705,7 +774,7 @@ func _physics_process(delta: float) -> void:
 		_tempo_rastro += delta
 		if _tempo_rastro >= 0.028:
 			_tempo_rastro = 0.0
-			Global.rastro_fantasma(_visual, Color(0.55, 0.92, 1.0), 0.2)
+			Global.rastro_fantasma(_visual, Color(0.84, 0.76, 0.58), 0.2)
 	else:
 		velocity = _movimento + knockback
 
@@ -734,11 +803,11 @@ func _atualizar_animacao(delta: float, intput: Vector2, mouse_pos: Vector2) -> v
 		_tempo_passo += delta
 		if _tempo_passo >= 0.24:
 			_tempo_passo = 0.0
-			Global.particulas(global_position + Vector2(0.0, 15.0), Color(0.75, 0.72, 0.68, 0.65), 3, 12.0, 42.0, 3.0, 0.22, -velocity.normalized(), 50.0)
+			Global.particulas(global_position + Vector2(0.0, 15.0), Color(0.7, 0.64, 0.54, 0.65), 3, 12.0, 42.0, 3.0, 0.22, -velocity.normalized(), 50.0)
 
 func LevarDano(dano, tipo_dano, p):
 	if dash:
-		Global.texto_flutuante(global_position, "ESQUIVA!", Color(0.65, 0.95, 1.0), 14)
+		Global.texto_flutuante(global_position, "ESQUIVA", Color(0.9, 0.82, 0.64), 14)
 		return
 	if not $Timer.is_stopped():
 		return
@@ -747,11 +816,11 @@ func LevarDano(dano, tipo_dano, p):
 		Player.dar_energia(15)
 		Player.registrar_acerto()
 		Global.hitstop(0.05, 0.095)
-		Global.onda_choque(global_position, 14.0, 96.0, Color(1.0, 0.92, 0.32), 7.0, 0.28)
-		Global.particulas(global_position, Color(1.0, 0.92, 0.35), 24, 110.0, 290.0, 5.0, 0.38)
-		Global.texto_flutuante(global_position, "PARRY!", Color(1.0, 0.92, 0.3), 22, true)
-		Global.texto_flutuante(global_position + Vector2(0.0, 18.0), "+15 MP", Color(0.4, 0.95, 1.0), 13)
-		Global.flash_no(_visual, Color(2.2, 2.2, 1.2, 1.0), Color.WHITE, 0.2)
+		Global.onda_choque(global_position, 14.0, 96.0, Color(0.94, 0.78, 0.34), 5.5, 0.28)
+		Global.particulas(global_position, Color(0.94, 0.78, 0.34), 24, 110.0, 290.0, 4.8, 0.38)
+		Global.texto_flutuante(global_position, "PARRY!", Color(0.96, 0.82, 0.36), 22, true)
+		Global.texto_flutuante(global_position + Vector2(0.0, 18.0), "+15 MANA", Color(0.64, 0.76, 0.94), 13)
+		Global.flash_no(_visual, Color(1.6, 1.4, 0.9, 1.0), Color.WHITE, 0.2)
 		Global.som("parry", -6.0, 0.96, 1.08)
 		$Camera2D.abalar(2.6, 0.3)
 		$Camera2D.pulso_zoom(0.075)
@@ -767,8 +836,8 @@ func LevarDano(dano, tipo_dano, p):
 		recuperar = true
 		$Timer6.start()
 		Global.hitstop(0.09, 0.05)
-		Global.onda_choque(global_position, 10.0, 62.0, Color(1.0, 0.9, 0.35), 5.0, 0.25)
-		Global.texto_flutuante(global_position, "DEFESA!", Color(1.0, 0.92, 0.4), 17)
+		Global.onda_choque(global_position, 10.0, 62.0, Color(0.9, 0.74, 0.34), 4.0, 0.25)
+		Global.texto_flutuante(global_position, "DEFESA!", Color(0.94, 0.82, 0.42), 17)
 		Global.som("parry_ativar", -7.0, 0.85, 0.98)
 		$Camera2D.abalar(1.2, 0.2)
 		return
@@ -788,10 +857,10 @@ func LevarDano(dano, tipo_dano, p):
 	$Camera2D.empurrar(-dir, 14.0)
 	$Camera2D.pulso_zoom(-0.03)
 	Global.hitstop(0.07, 0.06)
-	Global.flash_no(_visual, Color(2.8, 0.6, 0.6, 1.0), Color.WHITE, 0.2)
+	Global.flash_no(_visual, Color(2.2, 0.65, 0.6, 1.0), Color.WHITE, 0.2)
 	Global.squash(_visual, _escala_visual_base * Vector2(1.28, 0.74), _escala_visual_base)
-	Global.particulas(global_position, Color(1.0, 0.24, 0.24), 14, 70.0, 210.0, 4.5, 0.32, -dir, 65.0)
-	Global.texto_flutuante(global_position, "-%d" % int(roundf(dano_final)), Color(1.0, 0.3, 0.3), 20)
+	Global.particulas(global_position, Color(0.76, 0.16, 0.14), 14, 70.0, 210.0, 4.2, 0.32, -dir, 65.0)
+	Global.texto_flutuante(global_position, "-%d" % int(roundf(dano_final)), Color(0.88, 0.24, 0.2), 20)
 	Global.som("dano_player", -7.0, 0.9, 1.06)
 	_piscar_tela_dano()
 	_sacudir_barra_vida()
@@ -799,36 +868,31 @@ func LevarDano(dano, tipo_dano, p):
 	if Player.Vida <= 0.0:
 		Player.Vida = Player.Vida_max
 		Player.Energia = Player.Energia_max
-		Global.onda_choque(global_position, 14.0, 110.0, Color(1.0, 0.95, 0.7), 7.0, 0.45)
-		Global.particulas(global_position, Color(1.0, 0.9, 0.5), 26, 90.0, 260.0, 5.0, 0.5)
-		Global.texto_flutuante(global_position, "RENASCEU!", Color(1.0, 0.92, 0.45), 22, true)
+		Global.onda_choque(global_position, 14.0, 110.0, Color(0.92, 0.78, 0.42), 5.5, 0.45)
+		Global.particulas(global_position, Color(0.94, 0.8, 0.44), 26, 90.0, 260.0, 4.8, 0.5)
+		Global.texto_flutuante(global_position, "RENASCEU!", Color(0.95, 0.82, 0.44), 22, true)
 		Global.som("cura", -6.0, 0.85, 0.95)
 
 func _piscar_tela_dano() -> void:
-	_flash_tela.color = Color(1.0, 0.1, 0.1, 0.24)
+	_flash_tela.color = Color(0.62, 0.08, 0.06, 0.24)
 	var tw = _flash_tela.create_tween()
 	tw.tween_property(_flash_tela, "color:a", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _sacudir_barra_vida() -> void:
-	var tw = _barra_vida.create_tween()
-	tw.tween_property(_barra_vida, "position:x", _pos_barra_vida_base.x + 7.0, 0.035)
-	tw.parallel().tween_property(_barra_vida_rastro, "position:x", _pos_barra_vida_base.x + 7.0, 0.035)
-	tw.tween_property(_barra_vida, "position:x", _pos_barra_vida_base.x - 6.0, 0.035)
-	tw.parallel().tween_property(_barra_vida_rastro, "position:x", _pos_barra_vida_base.x - 6.0, 0.035)
-	tw.tween_property(_barra_vida, "position:x", _pos_barra_vida_base.x, 0.04)
-	tw.parallel().tween_property(_barra_vida_rastro, "position:x", _pos_barra_vida_base.x, 0.04)
+	if is_instance_valid(_hud_jogo):
+		_hud_jogo.sacudir_vida()
 
 func _on_timer_3_timeout() -> void:
 	dash = false
 	_movimento = dir_dash.normalized() * SPEED * 0.85
 	$Timer4.start()
-	Global.particulas(global_position + Vector2(0.0, 12.0), Color(0.85, 0.92, 1.0, 0.7), 6, 25.0, 75.0, 3.0, 0.2)
+	Global.particulas(global_position + Vector2(0.0, 12.0), Color(0.76, 0.7, 0.56, 0.7), 6, 25.0, 75.0, 3.0, 0.2)
 
 func _on_timer_4_timeout() -> void:
-	Global.som("dash_pronto", -15.0, 1.0, 1.1)
-	var tw = _barra_dash.create_tween()
-	_barra_dash.modulate = Color(1.7, 1.9, 2.2, 1.0)
-	tw.tween_property(_barra_dash, "modulate", Color.WHITE, 0.2)
+	Global.som("dash_pronto", -15.0, 0.95, 1.05)
+	Global.particulas(global_position, Color(0.9, 0.74, 0.34), 6, 20.0, 65.0, 2.8, 0.26, Vector2.UP, 90.0)
+	if is_instance_valid(_hud_jogo):
+		_hud_jogo.pulsar_dash()
 
 func _on_timer_5_timeout() -> void:
 	$espada/Area2D.hide()
@@ -836,7 +900,7 @@ func _on_timer_5_timeout() -> void:
 func _on_timer_6_timeout() -> void:
 	Player.dar_vida(10.0)
 	recuperar = false
-	Global.onda_choque(global_position, 8.0, 52.0, Color(0.45, 1.0, 0.55), 4.0, 0.3)
-	Global.particulas(global_position, Color(0.5, 1.0, 0.6), 14, 40.0, 120.0, 4.0, 0.4, Vector2.UP, 75.0, Vector2(0.0, -100.0))
-	Global.texto_flutuante(global_position, "+10 HP", Color(0.45, 1.0, 0.55), 18)
+	Global.onda_choque(global_position, 8.0, 52.0, Color(0.72, 0.84, 0.44), 3.6, 0.3)
+	Global.particulas(global_position, Color(0.88, 0.78, 0.38), 14, 40.0, 120.0, 3.8, 0.4, Vector2.UP, 75.0, Vector2(0.0, -100.0))
+	Global.texto_flutuante(global_position, "+10 VIDA", Color(0.72, 0.88, 0.48), 18)
 	Global.som("cura", -9.0, 1.0, 1.12)

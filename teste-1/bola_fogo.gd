@@ -6,7 +6,7 @@ var caminho: float = 0.0
 var _tipo_proj: String = "fogo"
 var _vel_atual: float = 420.0
 var _tempo_rastro: float = 0.0
-var _cor_principal: Color = Color(1.0, 0.42, 0.05, 1.0)
+var _cor_principal: Color = Color(0.92, 0.44, 0.12, 1.0)
 var _impactou: bool = false
 
 func _ready() -> void:
@@ -41,7 +41,7 @@ func Mirar(p, pai):
 func _on_body_entered(body: Node2D) -> void:
 	if _impactou or body == dono:
 		return
-	if body.is_in_group("parede"):
+	if body.is_in_group("parede") or body.is_in_group("limite_mapa"):
 		_explodir(false)
 		return
 	if body.has_method("LevarDano"):
@@ -67,5 +67,5 @@ func _explodir(acertou_alvo: bool) -> void:
 func tipo(t: String):
 	_tipo_proj = t
 	if t == "alma":
-		_cor_principal = Color(0.55, 1.0, 1.0, 1.0)
-		$MeshInstance2D.self_modulate = Color(0.82, 1.0, 1.0, 1.0)
+		_cor_principal = Color(0.56, 0.78, 0.7, 1.0)
+		$MeshInstance2D.self_modulate = Color(0.74, 0.88, 0.82, 1.0)

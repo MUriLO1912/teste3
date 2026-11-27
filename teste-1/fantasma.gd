@@ -66,34 +66,34 @@ func _physics_process(delta: float) -> void:
 
 	_fase_flutuar += delta * 5.2
 	$MeshInstance2D.position.y = sin(_fase_flutuar) * 4.5
-	$MeshInstance2D.self_modulate = Color(0.76, 1.0, 1.0, 0.78 + sin(_fase_flutuar * 1.4) * 0.14)
+	$MeshInstance2D.self_modulate = Color(0.76, 0.88, 0.82, 0.76 + sin(_fase_flutuar * 1.4) * 0.14)
 
 	_tempo_rastro += delta
 	if _tempo_rastro >= 0.09:
 		_tempo_rastro = 0.0
-		Global.particulas(global_position + Vector2(0.0, 6.0), Color(0.55, 1.0, 1.0, 0.7), 1, 8.0, 28.0, 3.0, 0.28, Vector2.UP, 60.0)
+		Global.particulas(global_position + Vector2(0.0, 6.0), Color(0.62, 0.8, 0.72, 0.65), 1, 8.0, 28.0, 3.0, 0.28, Vector2.UP, 60.0)
 
 	var alvo: Node2D = _buscar_inimigo_mais_proximo()
 	if alvo != null:
-		$NavigationAgent2D.target_position = alvo.global_position
-		var next = $NavigationAgent2D.get_next_path_position()
 		var dist: float = global_position.distance_to(alvo.global_position)
-		if dist < 38.0 and _cd_ataque <= 0.0:
+		if dist < 44.0 and _cd_ataque <= 0.0:
 			_cd_ataque = 0.55
 			var dir_atk: Vector2 = global_position.direction_to(alvo.global_position)
 			_movimento = dir_atk * 320.0
 			Global.squash($MeshInstance2D, _escala_base * Vector2(1.3, 0.78), _escala_base, 0.06, 0.15)
-			Global.particulas(alvo.global_position, Color(0.55, 1.0, 1.0), 10, 60.0, 170.0, 4.0, 0.28)
+			Global.particulas(alvo.global_position, Color(0.64, 0.82, 0.74), 10, 60.0, 170.0, 4.0, 0.28)
 			Global.som("alma", -10.0, 1.05, 1.25)
 			if alvo.has_method("LevarDano"):
 				alvo.LevarDano(SPEED, "alma", global_position)
 				Player.registrar_acerto()
 			LevarDano(SPEED * 0.65, "normal", alvo.global_position)
-		elif next != Vector2.ZERO:
-			var dir: Vector2 = global_position.direction_to(next)
-			_movimento = _movimento.move_toward(dir * 235.0, 1350.0 * delta)
+		elif dist <= 40.0:
+			_movimento = _movimento.move_toward(Vector2.ZERO, 1400.0 * delta)
 		else:
-			_movimento = _movimento.move_toward(Vector2.ZERO, 1200.0 * delta)
+			$NavigationAgent2D.target_position = alvo.global_position
+			var next = $NavigationAgent2D.get_next_path_position()
+			var dir: Vector2 = global_position.direction_to(next) if global_position.distance_to(next) > 10.0 else global_position.direction_to(alvo.global_position)
+			_movimento = _movimento.move_toward(dir * 235.0, 1350.0 * delta)
 	else:
 		var dono: Node2D = _buscar_dono()
 		if dono != null:
@@ -127,11 +127,11 @@ func LevarDano(dano, tipo_dano, p):
 	Vida -= dano_f
 	Global.flash_no($MeshInstance2D, Color(2.5, 2.5, 2.5, 1.0), Color.WHITE, 0.14)
 	Global.squash($MeshInstance2D, _escala_base * Vector2(1.24, 0.78), _escala_base, 0.05, 0.14)
-	Global.particulas(global_position, Color(0.55, 1.0, 1.0), 8, 45.0, 130.0, 3.5, 0.26)
-	Global.texto_flutuante(global_position, "-%d" % int(roundf(dano_f)), Color(0.6, 0.96, 1.0), 15)
+	Global.particulas(global_position, Color(0.62, 0.8, 0.72), 8, 45.0, 130.0, 3.5, 0.26)
+	Global.texto_flutuante(global_position, "-%d" % int(roundf(dano_f)), Color(0.74, 0.88, 0.8), 15)
 	if Vida <= 0.0:
 		_morto = true
-		Global.onda_choque(global_position, 8.0, 48.0, Color(0.55, 1.0, 1.0), 4.5, 0.28)
-		Global.particulas(global_position, Color(0.55, 1.0, 1.0), 18, 60.0, 190.0, 4.5, 0.4)
+		Global.onda_choque(global_position, 8.0, 48.0, Color(0.6, 0.78, 0.7), 4.0, 0.28)
+		Global.particulas(global_position, Color(0.62, 0.8, 0.72), 18, 60.0, 190.0, 4.2, 0.4)
 		Global.som("alma", -10.0, 0.65, 0.8)
 		queue_free()

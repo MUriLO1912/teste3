@@ -13,6 +13,7 @@ func _criar_pool_audio() -> void:
 	for i in range(14):
 		var asp = AudioStreamPlayer.new()
 		asp.bus = "Master"
+		asp.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(asp)
 		_audio_pool.append(asp)
 
@@ -344,7 +345,7 @@ func alma_guiada(origem: Vector2, destino: Node2D) -> void:
 		var a: float = (TAU * float(i)) / 10.0
 		pts.append(Vector2(cos(a), sin(a)) * 7.0)
 	poly.polygon = pts
-	poly.color = Color(0.55, 1.0, 1.0, 0.95)
+	poly.color = Color(0.66, 0.84, 0.76, 0.95)
 	orb.add_child(poly)
 	var meio = origem + Vector2(randf_range(-70.0, 70.0), randf_range(-90.0, -30.0))
 	var tw = orb.create_tween()
@@ -356,8 +357,8 @@ func alma_guiada(origem: Vector2, destino: Node2D) -> void:
 	, 0.0, 1.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		if is_instance_valid(destino):
-			particulas(destino.global_position, Color(0.5, 1.0, 1.0), 10, 40.0, 110.0, 3.5, 0.28)
-			texto_flutuante(destino.global_position, "+1 ALMA", Color(0.55, 1.0, 1.0), 15)
+			particulas(destino.global_position, Color(0.64, 0.82, 0.74), 10, 40.0, 110.0, 3.5, 0.28)
+			texto_flutuante(destino.global_position, "+1 ALMA", Color(0.72, 0.88, 0.8), 15)
 			som("dash_pronto", -9.0, 0.85, 1.05)
 		if is_instance_valid(orb):
 			orb.queue_free()
