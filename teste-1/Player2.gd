@@ -12,6 +12,15 @@ var nome: String = "livia"
 var Magias: Array = ["bola de fogo", "prisão de gelo", "meteoro", "corte de ar", "cura"]
 var index: int = 0
 var Mortes: Array = []
+var combo: int = 0
+var combo_tempo: float = 0.0
+
+func _process(delta: float) -> void:
+	if combo > 0:
+		combo_tempo -= delta
+		if combo_tempo <= 0.0:
+			combo = 0
+			combo_tempo = 0.0
 
 func DefinirEstatisticas(vida, energia, armadura):
 	Vida = vida
@@ -19,13 +28,18 @@ func DefinirEstatisticas(vida, energia, armadura):
 	Energia = energia
 	Energia_max = energia
 	Armadura = armadura
+	index = 0
+	Mortes.clear()
+	combo = 0
+	combo_tempo = 0.0
 
 func dar_energia(ener):
-	Energia += ener
-	if Energia > Energia_max:
-		Energia = Energia_max
+	Energia = clampf(Energia + ener, 0.0, Energia_max)
 
 func dar_vida(vida):
-	Vida += vida
-	if Vida > Vida_max:
-		Vida = Vida_max
+	Vida = clampf(Vida + vida, 0.0, Vida_max)
+
+func registrar_acerto() -> int:
+	combo += 1
+	combo_tempo = 3.2
+	return combo
