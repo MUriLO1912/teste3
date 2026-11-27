@@ -8,7 +8,31 @@
 radius = 11.0
 height = 36.0
 
-[node name="CharacterBody2D" type="CharacterBody2D" unique_id=695985217 groups=["fantasma"]]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gdkjs"]
+bg_color = Color(0.10747974, 0.10747974, 0.10747967, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_s731d"]
+bg_color = Color(1, 0.105882354, 0.015686275, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[node name="CharacterBody2D" type="CharacterBody2D" unique_id=695985217 groups=["player"]]
 script = ExtResource("1_gdkjs")
 
 [node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=400980055]
@@ -21,3 +45,16 @@ mesh = SubResource("CapsuleMesh_5qw8t")
 shape = SubResource("CapsuleShape2D_gdkjs")
 
 [node name="NavigationAgent2D" type="NavigationAgent2D" parent="." unique_id=996613159]
+
+[node name="ProgressBar" type="ProgressBar" parent="." unique_id=1850644606]
+offset_left = -41.0
+offset_top = -32.0
+offset_right = 42.0
+offset_bottom = -22.0
+theme_override_styles/background = SubResource("StyleBoxFlat_gdkjs")
+theme_override_styles/fill = SubResource("StyleBoxFlat_s731d")
+show_percentage = false
+
+[node name="Timer" type="Timer" parent="." unique_id=35267604]
+wait_time = 0.5
+one_shot = true

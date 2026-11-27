@@ -1,9 +1,22 @@
 [gd_scene format=3 uid="uid://cuxkpty1jeeir"]
 
-[ext_resource type="Script" uid="uid://da0tfhj5dc38h" path="res://player.gd" id="1_onrkg"]
+[ext_resource type="Script" uid="uid://cqt68ojm4wqm3" path="res://player.gd" id="1_4flbx"]
 [ext_resource type="Script" uid="uid://dxdxx30a2tnnk" path="res://camera_2d.gd" id="2_onrkg"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_kcsye"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_g4v7s"]
+animations = [{
+"frames": [],
+"loop": 1,
+"name": &"andar",
+"speed": 5.0
+}, {
+"frames": [],
+"loop": 1,
+"name": &"default",
+"speed": 5.0
+}]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_kcsye"]
 radius = 11.0
@@ -71,12 +84,17 @@ size = Vector2(39, 58)
 [sub_resource type="BoxMesh" id="BoxMesh_nh2x5"]
 
 [node name="player" type="CharacterBody2D" unique_id=1573873851 groups=["player"]]
-script = ExtResource("1_onrkg")
+script = ExtResource("1_4flbx")
 
 [node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=578758746]
+visible = false
 position = Vector2(0, 2.861023e-06)
 scale = Vector2(21.999998, 18)
 mesh = SubResource("CapsuleMesh_kcsye")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1582650781]
+sprite_frames = SubResource("SpriteFrames_g4v7s")
+animation = &"andar"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=503413821]
 shape = SubResource("CapsuleShape2D_kcsye")
@@ -119,6 +137,12 @@ one_shot = true
 [node name="Timer5" type="Timer" parent="." unique_id=1019164998]
 wait_time = 0.5
 one_shot = true
+
+[node name="Timer6" type="Timer" parent="." unique_id=1004357770]
+wait_time = 5.0
+one_shot = true
+
+[node name="Timer7" type="Timer" parent="." unique_id=396456200]
 
 [node name="cajado" type="Node2D" parent="." unique_id=1509140441]
 visible = false
@@ -185,3 +209,4 @@ mesh = SubResource("BoxMesh_nh2x5")
 [connection signal="timeout" from="Timer3" to="." method="_on_timer_3_timeout"]
 [connection signal="timeout" from="Timer4" to="." method="_on_timer_4_timeout"]
 [connection signal="timeout" from="Timer5" to="." method="_on_timer_5_timeout"]
+[connection signal="timeout" from="Timer6" to="." method="_on_timer_6_timeout"]

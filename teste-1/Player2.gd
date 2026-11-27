@@ -7,6 +7,7 @@ var Vida: float = 100.0
 var classe: String = ""
 var Energia: float = 100.0
 var Armadura: float = 0.0
+var nome: String = "livia"
 
 var Magias: Array = ["bola de fogo", "prisão de gelo", "meteoro", "corte de ar", "cura"]
 var index: int = 0
@@ -18,3 +19,13 @@ func DefinirEstatisticas(vida, energia, armadura):
 	Energia = energia
 	Energia_max = energia
 	Armadura = armadura
+
+func dar_energia(ener):
+	Energia += ener
+	if Energia > Energia_max:
+		Energia = Energia_max
+
+func dar_vida(vida):
+	Vida += vida
+	if Vida > Vida_max:
+		Vida = Vida_max

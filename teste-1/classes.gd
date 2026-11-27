@@ -8,7 +8,7 @@ func _on_button_pressed() -> void:
 func _on_button_2_pressed() -> void:
 	get_tree().change_scene_to_file("res://node_2d.tscn")
 	Player.classe = "guerreiro"
-	Player.DefinirEstatisticas(100, 80, 10)
+	Player.DefinirEstatisticas(100, 80, 15)
 
 func _on_button_3_pressed() -> void:
 	get_tree().change_scene_to_file("res://node_2d.tscn")

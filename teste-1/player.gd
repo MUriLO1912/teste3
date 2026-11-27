@@ -9,6 +9,12 @@ var dir_dash: Vector2
 var dash: bool = false
 var SPEED: float = 300.0
 var tipo: String = "terrestre"
+var ticks: int = 0
+var parry: bool = false
+var can_dano: bool = true
+var recuperar: bool = false
+var can: bool = true
+var cor: Color = Color(1.0, 1.0, 1.0, 1.0)
 
 func _process(delta: float) -> void:
 	$ProgressBar.value = (100 * Player.Vida) / Player.Vida_max
@@ -43,7 +49,6 @@ func _process(delta: float) -> void:
 				if Player.Energia >= 10:
 					Player.Energia -= 10
 					var inimigos = get_tree().get_nodes_in_group("inimigos")
-					print(inimigos)
 					var count = min(len(inimigos), 3)
 					for i in range(count):
 						if global_position.distance_to(inimigos[i].global_position) < 500:
@@ -104,21 +109,34 @@ func _process(delta: float) -> void:
 					Player.Mortes.pop_at(0)
 					Player.Energia -= 25
 		elif Player.classe == "guerreiro":
-			if Player.Energia >= 50:
-				var inimigos = get_tree().get_nodes_in_group("inimigos")
-				if len(inimigos) > 0:
-					var count = max(len(inimigos), 1)
-					for i in range(count):
-						var dista = abs(inimigos[i].global_position - self.global_position)
+			if Player.Energia >= 5:
+				Player.Energia -= 5
+				parry = true
+	
+	if parry:
+		can = false
+		ticks += 1
+		if ticks <= 10:
+			can_dano = false
+			$MeshInstance2D.self_modulate = Color(1.0, 0.443, 1.0, 1.0)
+		elif ticks <= 15:
+			can_dano = true
+			recuperar = true
+			$MeshInstance2D.self_modulate = Color(1.0, 1.0, 0.212, 1.0)
+		else:
+			parry = false
+			can = true
+			can_dano = true
+			recuperar = false
+			ticks = 0
+		print(ticks)
 	
 	if Player.Energia != Player.Energia_max:
-		Player.Energia = move_toward(Player.Energia, Player.Energia_max, 10.0 * delta)
+		Player.Energia = move_toward(Player.Energia, Player.Energia_max, 5.0 * delta)
 
 func _physics_process(delta: float) -> void:
-	if self.has_node("cajado"):
-		$cajado.look_at(get_global_mouse_position())
-	if self.has_node("espada"):
-		$espada.look_at(get_global_mouse_position())
+	$cajado.look_at(get_global_mouse_position())
+	$espada.look_at(get_global_mouse_position())
 	
 	if knockback != Vector2.ZERO:
 		knockback = knockback.move_toward(Vector2.ZERO, 1200 * delta)
@@ -143,13 +161,29 @@ func _physics_process(delta: float) -> void:
 	if dash:
 		velocity = dir_dash.normalized() * 700
 	
-	move_and_slide()
+	if can:
+		move_and_slide()
 
 func LevarDano(dano, tipo, p):
 	if not $Timer.is_stopped():
 		return
+	if not can_dano:
+		can_dano = true
+		parry = false
+		can = true
+		Player.dar_energia(15)
+		$MeshInstance2D.self_modulate = Color(1.0, 1.0, 1.0, 1.0)
+		return
+	if recuperar:
+		can_dano = true
+		parry = false
+		can = true
+		$Timer6.start()
+		$MeshInstance2D.self_modulate = Color(1.0, 1.0, 1.0, 1.0)
+		return
 	var dir = (global_position.direction_to(p)).normalized()
 	print(tipo)
+	print("dano")
 	dash = false
 	knockback = -dir * 200
 	velocity = Vector2.ZERO
@@ -167,3 +201,7 @@ func _on_timer_3_timeout() -> void:
 
 func _on_timer_5_timeout() -> void:
 	$espada/Area2D.hide()
+
+func _on_timer_6_timeout() -> void:
+	Player.dar_vida(10)
+	recuperar = false
