@@ -26,8 +26,8 @@ var _barra_rastro: ProgressBar
 var _morto: bool = false
 
 func _ready() -> void:
-	_escala_base = $MeshInstance2D2.scale
-	_cor_base = $MeshInstance2D2.self_modulate
+	_escala_base = $Sprite.scale
+	_cor_base = $Sprite.self_modulate
 	_fase_bob = randf() * TAU
 	$Timer.wait_time = 0.16
 	$Timer2.wait_time = 0.16
@@ -113,9 +113,31 @@ func _separacao() -> Vector2:
 			empurrao += (diff / dist) * (32.0 - dist) * 3.0
 	return empurrao.limit_length(75.0)
 
+#----------------------------- Animação (sprite feito no LibreSprite: goblin.png)
+func _atualizar_animacao() -> void:
+	var anim: String = "parado"
+	if parado:
+		anim = "atordoado"
+	elif _estado == "preparar":
+		anim = "preparar"
+	elif _estado == "bote":
+		anim = "bote"
+	elif _estado == "normal" and _movimento.length() > 30.0:
+		anim = "andar"
+	if $Sprite.animation != anim:
+		$Sprite.play(anim)
+
+	# o desenho olha pra direita; flip_h vira pra esquerda
+	var dir_x: float = _movimento.x
+	if _estado == "preparar" or _estado == "bote":
+		dir_x = _dir_bote.x
+	if absf(dir_x) > 5.0 and not parado:
+		$Sprite.flip_h = dir_x < 0.0
+
 func _physics_process(delta: float) -> void:
 	if _morto:
 		return
+	_atualizar_animacao()
 	_cd_ataque = maxf(_cd_ataque - delta, 0.0)
 	if knockback != Vector2.ZERO:
 		knockback = knockback.move_toward(Vector2.ZERO, 1350.0 * delta)
@@ -131,23 +153,23 @@ func _physics_process(delta: float) -> void:
 
 	if parado:
 		passo += delta
-		$MeshInstance2D2.position.x = sin(passo * 48.0) * 2.5
+		$Sprite.position.x = sin(passo * 48.0) * 2.5
 		if _motivo_stun == "gelo":
-			$MeshInstance2D2.self_modulate = Color(0.54, 0.7, 0.82, 1.0)
+			$Sprite.self_modulate = Color(0.54, 0.7, 0.82, 1.0)
 		else:
-			$MeshInstance2D2.self_modulate = Color(0.86, 0.72, 0.34, 1.0)
+			$Sprite.self_modulate = Color(0.86, 0.72, 0.34, 1.0)
 		if passo >= timer:
 			passo = 0.0
 			timer = 0.0
 			parado = false
-			$MeshInstance2D2.position.x = 0.0
-			$MeshInstance2D2.self_modulate = _cor_base
+			$Sprite.position.x = 0.0
+			$Sprite.self_modulate = _cor_base
 		_movimento = _movimento.move_toward(Vector2.ZERO, 1800.0 * delta)
 		velocity = _movimento + knockback
 		move_and_slide()
 		return
 
-	$MeshInstance2D2.position.x = 0.0
+	$Sprite.position.x = 0.0
 	var alvo: Node2D = _buscar_alvo()
 
 	if _estado == "preparar":
@@ -158,18 +180,18 @@ func _physics_process(delta: float) -> void:
 				_dir_bote = d_att
 		_movimento = _movimento.move_toward(Vector2.ZERO, 1400.0 * delta)
 		var pulso: float = 0.5 + 0.5 * sin(_tempo_estado * 42.0)
-		$MeshInstance2D2.self_modulate = _cor_base.lerp(Color(0.95, 0.3, 0.12, 1.0), 0.55 + pulso * 0.45)
-		$MeshInstance2D2.scale = _escala_base * Vector2(1.22, 0.8)
+		$Sprite.self_modulate = _cor_base.lerp(Color(0.95, 0.3, 0.12, 1.0), 0.55 + pulso * 0.45)
+		$Sprite.scale = _escala_base * Vector2(1.22, 0.8)
 		if _tempo_estado <= 0.0:
 			_estado = "bote"
 			_tempo_estado = 0.2
 			_acertou_bote = false
-			$MeshInstance2D2.scale = _escala_base * Vector2(0.8, 1.28)
+			$Sprite.scale = _escala_base * Vector2(0.8, 1.28)
 			Global.particulas(global_position + Vector2(0.0, 12.0), Color(0.84, 0.56, 0.3), 7, 35.0, 110.0, 3.5, 0.22, -_dir_bote, 50.0)
 	elif _estado == "bote":
 		_tempo_estado -= delta
 		_movimento = _dir_bote * 540.0
-		$MeshInstance2D2.self_modulate = Color(0.92, 0.36, 0.14, 1.0)
+		$Sprite.self_modulate = Color(0.92, 0.36, 0.14, 1.0)
 		if alvo != null and not _acertou_bote and global_position.distance_to(alvo.global_position) < 46.0:
 			_acertou_bote = true
 			if "parry" in alvo and alvo.parry and "can_dano" in alvo and not alvo.can_dano:
@@ -188,12 +210,12 @@ func _physics_process(delta: float) -> void:
 	elif _estado == "recuperar":
 		_tempo_estado -= delta
 		_movimento = _movimento.move_toward(Vector2.ZERO, 1800.0 * delta)
-		$MeshInstance2D2.self_modulate = _cor_base
-		$MeshInstance2D2.scale = $MeshInstance2D2.scale.lerp(_escala_base, minf(12.0 * delta, 1.0))
+		$Sprite.self_modulate = _cor_base
+		$Sprite.scale = $Sprite.scale.lerp(_escala_base, minf(12.0 * delta, 1.0))
 		if _tempo_estado <= 0.0:
 			_estado = "normal"
 	else:
-		$MeshInstance2D2.self_modulate = _cor_base
+		$Sprite.self_modulate = _cor_base
 		if alvo != null and ((can and $Timer.is_stopped()) or can2):
 			var dist_alvo: float = global_position.distance_to(alvo.global_position)
 			var visivel: bool = _tem_linha_visao(alvo)
@@ -227,7 +249,7 @@ func _physics_process(delta: float) -> void:
 			_movimento = _movimento.move_toward(Vector2.ZERO, 1500.0 * delta)
 		_fase_bob += delta * (11.0 if _movimento.length() > 30.0 else 3.5)
 		var bob: float = sin(_fase_bob) * (0.07 if _movimento.length() > 30.0 else 0.03)
-		$MeshInstance2D2.scale = $MeshInstance2D2.scale.lerp(_escala_base * Vector2(1.0 - bob, 1.0 + bob), minf(14.0 * delta, 1.0))
+		$Sprite.scale = $Sprite.scale.lerp(_escala_base * Vector2(1.0 - bob, 1.0 + bob), minf(14.0 * delta, 1.0))
 
 	velocity = _movimento + knockback
 	move_and_slide()
@@ -256,8 +278,8 @@ func LevarDano(dano, tipo_dano, p):
 		parado = false
 		passo = 0.0
 		timer = 0.0
-		$MeshInstance2D2.position.x = 0.0
-		$MeshInstance2D2.self_modulate = _cor_base
+		$Sprite.position.x = 0.0
+		$Sprite.self_modulate = _cor_base
 		dano_final = ceilf(dano_final * 1.4)
 		critico = true
 		if era_gelo:
@@ -275,8 +297,8 @@ func LevarDano(dano, tipo_dano, p):
 		Global.som("crit" if critico else "hit", -9.0, 0.92, 1.12)
 
 	Vida -= dano_final
-	Global.flash_no($MeshInstance2D2, Color(3.2, 3.2, 3.2, 1.0), Color.WHITE, 0.14)
-	Global.squash($MeshInstance2D2, _escala_base * Vector2(1.32, 0.72), _escala_base, 0.06, 0.15)
+	Global.flash_no($Sprite, Color(3.2, 3.2, 3.2, 1.0), Color.WHITE, 0.14)
+	Global.squash($Sprite, _escala_base * Vector2(1.32, 0.72), _escala_base, 0.06, 0.15)
 	Global.particulas(global_position, cor_texto, 10, 65.0, 190.0, 4.0, 0.28, dir_kb, 60.0)
 	Global.texto_flutuante(global_position, "%d" % int(roundf(dano_final)), cor_texto, 19, critico)
 
@@ -320,9 +342,9 @@ func stun(time, motivo: String = "gelo"):
 	_motivo_stun = motivo
 	_estado = "normal"
 	if motivo == "gelo":
-		$MeshInstance2D2.self_modulate = Color(0.54, 0.7, 0.82, 1.0)
+		$Sprite.self_modulate = Color(0.54, 0.7, 0.82, 1.0)
 	else:
-		$MeshInstance2D2.self_modulate = Color(0.86, 0.72, 0.34, 1.0)
+		$Sprite.self_modulate = Color(0.86, 0.72, 0.34, 1.0)
 
 func _on_area_2d_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
