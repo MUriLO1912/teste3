@@ -1,6 +1,8 @@
 [gd_resource type="TileSet" format=3 uid="uid://bkc1q6j5dwxtf"]
 
 [ext_resource type="Texture2D" uid="uid://cif0v6srrksdx" path="res://Grass.png" id="1_81ejt"]
+[ext_resource type="Texture2D" uid="uid://bfljo0oupiov1" path="res://Sprite-0003.png" id="2_jmwce"]
+[ext_resource type="Texture2D" uid="uid://763q8mkaqmsr" path="res://areia.png" id="3_i7i0p"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_jmwce"]
 texture = ExtResource("1_81ejt")
@@ -26,5 +28,18 @@ texture = ExtResource("1_81ejt")
 6:1/0 = 0
 6:2/0 = 0
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_i7i0p"]
+texture = ExtResource("2_jmwce")
+0:0/0 = 0
+1:0/0 = 0
+2:0/0 = 0
+3:0/0 = 0
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7ocmj"]
+texture = ExtResource("3_i7i0p")
+0:0/0 = 0
+
 [resource]
 sources/0 = SubResource("TileSetAtlasSource_jmwce")
+sources/1 = SubResource("TileSetAtlasSource_i7i0p")
+sources/2 = SubResource("TileSetAtlasSource_7ocmj")

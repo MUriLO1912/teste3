@@ -46,7 +46,7 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	if body.has_method("LevarDano"):
 		body.LevarDano(15, _tipo_proj, global_position)
-		if is_instance_valid(dono) and dono.is_in_group("player"):
+		if is_instance_valid(dono):
 			Player.registrar_acerto()
 		_explodir(true)
 

@@ -1,0 +1,108 @@
+[gd_scene format=3 uid="uid://ba1xikqwdvot3"]
+
+[ext_resource type="Script" uid="uid://dhgb275t4bcmf" path="res://vampiro.gd" id="1_aiige"]
+[ext_resource type="Texture2D" uid="uid://bshtq545bn4md" path="res://vampiro parado a bunda do Murilo é nossasaaasa.png" id="2_b516w"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_aiige"]
+atlas = ExtResource("2_b516w")
+region = Rect2(0, 0, 80, 64)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_m4xn8"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_aiige")
+}],
+"loop": 1,
+"name": &"parado",
+"speed": 5.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_cryh1"]
+radius = 11.0
+height = 36.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_kcsye"]
+radius = 321.9084
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cryh1"]
+bg_color = Color(0.10747974, 0.10747974, 0.10747967, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_omwri"]
+bg_color = Color(1, 0.105882354, 0.015686275, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="BoxMesh" id="BoxMesh_bhunq"]
+
+[node name="vampiro" type="CharacterBody2D" unique_id=470231717 groups=["inimigos"]]
+scale = Vector2(1.5, 1.5)
+collision_layer = 2
+collision_mask = 2
+script = ExtResource("1_aiige")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=756494659]
+position = Vector2(0, -2)
+scale = Vector2(1.5, 1.5)
+sprite_frames = SubResource("SpriteFrames_m4xn8")
+animation = &"parado"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1961575369]
+shape = SubResource("CapsuleShape2D_cryh1")
+
+[node name="NavigationAgent2D" type="NavigationAgent2D" parent="." unique_id=956937882]
+
+[node name="Area2D" type="Area2D" parent="." unique_id=507718484]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=1195181543]
+shape = SubResource("CircleShape2D_kcsye")
+debug_color = Color(0, 0.6, 0.69803923, 0)
+
+[node name="ProgressBar" type="ProgressBar" parent="." unique_id=1396795325]
+offset_left = -41.0
+offset_top = -32.0
+offset_right = 42.0
+offset_bottom = -22.0
+theme_override_styles/background = SubResource("StyleBoxFlat_cryh1")
+theme_override_styles/fill = SubResource("StyleBoxFlat_omwri")
+show_percentage = false
+
+[node name="Timer" type="Timer" parent="." unique_id=331706847]
+wait_time = 0.5
+one_shot = true
+
+[node name="Timer2" type="Timer" parent="." unique_id=1812820972]
+wait_time = 2.5
+
+[node name="Timer3" type="Timer" parent="." unique_id=1730564951]
+one_shot = true
+
+[node name="Timer4" type="Timer" parent="." unique_id=1032570187]
+one_shot = true
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=1099193027]
+position = Vector2(5003.334, 77.333336)
+scale = Vector2(13.833334, 11.166667)
+mesh = SubResource("BoxMesh_bhunq")
+
+[connection signal="body_entered" from="Area2D" to="." method="_on_area_2d_body_entered"]
+[connection signal="body_exited" from="Area2D" to="." method="_on_area_2d_body_exited"]
+[connection signal="timeout" from="Timer2" to="." method="_on_timer_2_timeout"]
+[connection signal="timeout" from="Timer3" to="." method="_on_timer_3_timeout"]
+[connection signal="timeout" from="Timer4" to="." method="_on_timer_4_timeout"]

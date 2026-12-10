@@ -737,10 +737,13 @@ func _physics_process(delta: float) -> void:
 	var intput = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	if intput != Vector2.ZERO:
 		_ultima_dir = intput.normalized()
-
-	var vel_max: float = SPEED * (0.38 if parry else 1.0)
-	if intput != Vector2.ZERO and $Timer2.is_stopped():
-		_movimento = _movimento.move_toward(intput.normalized() * vel_max, 2500.0 * delta)
+	
+	if $Timer8.is_stopped():
+		var vel_max: float = SPEED * (0.38 if parry else 1.0)
+		if intput != Vector2.ZERO and $Timer2.is_stopped():
+			_movimento = _movimento.move_toward(intput.normalized() * vel_max, 2500.0 * delta)
+		else:
+			_movimento = _movimento.move_toward(Vector2.ZERO, 2100.0 * delta)
 	else:
 		_movimento = _movimento.move_toward(Vector2.ZERO, 2100.0 * delta)
 
@@ -904,3 +907,7 @@ func _on_timer_6_timeout() -> void:
 	Global.particulas(global_position, Color(0.88, 0.78, 0.38), 14, 40.0, 120.0, 3.8, 0.4, Vector2.UP, 75.0, Vector2(0.0, -100.0))
 	Global.texto_flutuante(global_position, "+10 VIDA", Color(0.72, 0.88, 0.48), 18)
 	Global.som("cura", -9.0, 1.0, 1.12)
+
+func stun(time, motivo: String = "gelo"):
+	$Timer8.wait_time = time
+	$Timer8.start()
