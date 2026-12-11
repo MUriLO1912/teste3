@@ -13,6 +13,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	$ProgressBar.value = (Vida * 100) / Vida_max
 	if ((can and $Timer.is_stopped()) or can2) and not parado:
+		$Sprite.play("andar")
 		var player = get_tree().get_first_node_in_group("player") as Node2D
 		$NavigationAgent2D.target_position = player.global_position
 		if $NavigationAgent2D.distance_to_target() < 50:
@@ -25,6 +26,7 @@ func _physics_process(delta: float) -> void:
 		velocity = dir * 180
 	else:
 		velocity = velocity.move_toward(Vector2.ZERO, 1200 * delta)
+		$Sprite.play("parado")
 	move_and_slide()
 
 func LevarDano(dano, t, p):

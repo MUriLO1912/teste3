@@ -2,6 +2,39 @@
 
 [ext_resource type="Script" uid="uid://dhgb275t4bcmf" path="res://vampiro.gd" id="1_aiige"]
 [ext_resource type="Texture2D" uid="uid://bshtq545bn4md" path="res://vampiro parado a bunda do Murilo é nossasaaasa.png" id="2_b516w"]
+[ext_resource type="Texture2D" uid="uid://s77f1yta28yu" path="res://vampiro andando resenhaxxxxxx.png" id="2_piym7"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_m4xn8"]
+atlas = ExtResource("2_piym7")
+region = Rect2(0, 0, 79, 69)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ctbyp"]
+atlas = ExtResource("2_piym7")
+region = Rect2(79, 0, 79, 69)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p62b4"]
+atlas = ExtResource("2_piym7")
+region = Rect2(158, 0, 79, 69)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sxo7l"]
+atlas = ExtResource("2_piym7")
+region = Rect2(237, 0, 79, 69)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8drn1"]
+atlas = ExtResource("2_piym7")
+region = Rect2(316, 0, 79, 69)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_evmkx"]
+atlas = ExtResource("2_piym7")
+region = Rect2(395, 0, 79, 69)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pcgi3"]
+atlas = ExtResource("2_piym7")
+region = Rect2(474, 0, 79, 69)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6hchs"]
+atlas = ExtResource("2_piym7")
+region = Rect2(553, 0, 79, 69)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_aiige"]
 atlas = ExtResource("2_b516w")
@@ -9,6 +42,35 @@ region = Rect2(0, 0, 80, 64)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_m4xn8"]
 animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_m4xn8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ctbyp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p62b4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sxo7l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8drn1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_evmkx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pcgi3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6hchs")
+}],
+"loop": 1,
+"name": &"andar",
+"speed": 5.0
+}, {
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_aiige")
@@ -62,6 +124,7 @@ position = Vector2(0, -2)
 scale = Vector2(1.5, 1.5)
 sprite_frames = SubResource("SpriteFrames_m4xn8")
 animation = &"parado"
+frame_progress = 0.62311435
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1961575369]
 shape = SubResource("CapsuleShape2D_cryh1")

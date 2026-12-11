@@ -7,7 +7,7 @@
 atlas = ExtResource("2_33r4b")
 region = Rect2(0, 0, 79, 70)
 
-[sub_resource type="SpriteFrames" id="SpriteFrames_gob"]
+[sub_resource type="SpriteFrames" id="SpriteFrames_33r4b"]
 animations = [{
 "frames": [{
 "duration": 1.0,
@@ -57,7 +57,7 @@ script = ExtResource("1_uus64")
 [node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=756494659]
 position = Vector2(0, -4)
 scale = Vector2(1.5, 1.5)
-sprite_frames = SubResource("SpriteFrames_gob")
+sprite_frames = SubResource("SpriteFrames_33r4b")
 animation = &"parar"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1961575369]
@@ -79,6 +79,7 @@ offset_bottom = -22.0
 theme_override_styles/background = SubResource("StyleBoxFlat_cryh1")
 theme_override_styles/fill = SubResource("StyleBoxFlat_omwri")
 show_percentage = false
+metadata/_edit_use_anchors_ = true
 
 [node name="Timer" type="Timer" parent="." unique_id=331706847]
 wait_time = 0.5
